@@ -102,6 +102,8 @@ class OnboardAudioInput:
         self._packets_received = 0
         self._mcast_packets = 0
         self._alsa_packets = 0
+        self._dds_asr_messages = 0
+        self._last_dds_asr_text = ""
         self._last_audio_ts = 0.0
         self._last_error: Optional[str] = None
         self._usb_devices: List[dict] = []
@@ -126,6 +128,8 @@ class OnboardAudioInput:
                 "packets_received": self._packets_received,
                 "mcast_packets": self._mcast_packets,
                 "alsa_packets": self._alsa_packets,
+                "dds_asr_messages": self._dds_asr_messages,
+                "last_dds_asr_text": self._last_dds_asr_text,
                 "audio_live": live,
                 "usb_mics_detected": list(self._usb_devices),
                 "last_error": self._last_error,
@@ -146,10 +150,9 @@ class OnboardAudioInput:
                 )
                 self._mcast_thread.start()
 
-        # Also start ALSA thread if explicitly requested OR a real USB mic is plugged in
-        if self.requested_source == "alsa" or (
-            self.requested_source == "auto" and (len(self._usb_devices) > 0 or not self.prefer_g1_multicast)
-        ):
+        # Also start ALSA monitor thread so hot-plugged USB mics work automatically
+        # (never opens silent Jetson APE dummy XBAR when prefer_g1_multicast=True).
+        if self.requested_source in ("alsa", "auto"):
             if self._alsa_thread is None or not self._alsa_thread.is_alive():
                 self._alsa_thread = threading.Thread(
                     target=self._alsa_loop, name="voice-alsa", daemon=True
@@ -212,8 +215,12 @@ class OnboardAudioInput:
                 import json
                 parsed = json.loads(text)
                 text = str(parsed.get("text") or parsed.get("asr") or "").strip()
-            if text and self.on_dds_transcript is not None:
-                self.on_dds_transcript(text)
+            if text:
+                with self._lock:
+                    self._dds_asr_messages += 1
+                    self._last_dds_asr_text = text
+                if self.on_dds_transcript is not None:
+                    self.on_dds_transcript(text)
         except Exception:
             pass
 
