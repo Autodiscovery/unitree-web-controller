@@ -10,6 +10,7 @@ Group=unitree
 WorkingDirectory=/home/unitree/Unitree-temperature-monitor
 Environment=HOME=/home/unitree
 Environment=PYTHONUNBUFFERED=1
+Environment=UNITREE_ROBOT=g1
 Environment=UNITREE_INTERFACE=eth0
 ExecStart=/home/unitree/Unitree-temperature-monitor/run_g1.sh
 Restart=on-failure
