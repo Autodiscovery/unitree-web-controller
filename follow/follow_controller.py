@@ -418,6 +418,7 @@ class FollowMeController:
 
     def _control_loop(self):
         dt = 0.05  # 20 Hz
+        was_moving = False
         while not self._stop_event.is_set():
             t0 = time.monotonic()
             emit_now = False
@@ -455,10 +456,15 @@ class FollowMeController:
                         self._last_emit_ts = now
                         emit_now = True
 
-                if vx != 0.0 or vy != 0.0 or omega != 0.0:
-                    self.robot.move(vx, vy, omega)
-                else:
+                moving = (vx != 0.0 or vy != 0.0 or omega != 0.0)
+                if moving:
+                    ok, vel_msg = self.robot.set_velocity(vx, vy, omega, duration=0.25)
+                    was_moving = True
+                    with self._lock:
+                        self._last_error = None if ok else vel_msg
+                elif was_moving:
                     self.robot.stop_move()
+                    was_moving = False
 
                 if emit_now:
                     self._emit_status()
@@ -466,6 +472,7 @@ class FollowMeController:
                 with self._lock:
                     self._last_error = f"Control loop error: {exc}"
                 self.robot.stop_move()
+                was_moving = False
 
             elapsed = time.monotonic() - t0
             if elapsed < dt:

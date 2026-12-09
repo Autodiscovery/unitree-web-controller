@@ -634,14 +634,16 @@ def test_follow_controller_standoff_turn_in_place_and_target_masked_obstacles():
 
 
 def test_follow_me_voice_and_flask_api():
+    import time
     from flask import Flask
     from follow.follow_controller import FollowMeController
+    from follow.person_detector import PersonDetection
     from follow.routes import create_follow_blueprint
     from voice.voice_manager import OnboardVoiceManager
 
     class DummyCam:
         def fetch_frame(self, max_age=0.08):
-            return None
+            return b"\xff\xd8fake\xff\xd9"
 
     class DummyDetector:
         backend = "dummy"
@@ -649,16 +651,21 @@ def test_follow_me_voice_and_flask_api():
         def init(self):
             return True
         def detect_jpeg(self, b):
-            return None, []
+            # Person centered at ~2.4m (monocular height ~260px in 480p) -> should drive robot.set_velocity(vx > 0)
+            return None, [PersonDetection(270, 110, 370, 370, 0.9, 640, 480)]
 
     robot = MockRobotController()
     fc = FollowMeController(robot=robot, camera=DummyCam(), detector=DummyDetector(), target_distance_m=1.20)
     vm = OnboardVoiceManager(robot=robot, follow_controller=fc, enabled=True, wake_word_enabled=True)
 
-    # Voice command "robot follow me" starts FollowMeController
+    # Voice command "robot follow me" starts FollowMeController and drives set_velocity()
     r_start = vm.handle_text("robot follow me")
     assert r_start["ok"] is True
     assert fc.is_running() is True
+    time.sleep(0.35)
+    st_live = fc.get_status()
+    assert st_live["error"] is None, f"Unexpected control loop error: {st_live['error']}"
+    assert any(v[0] > 0.0 for v in robot.velocities), f"Expected set_velocity(vx>0), got {robot.velocities}"
 
     # Priority 0 "stop" immediately stops FollowMeController
     r_stop = vm.handle_text("stop")
