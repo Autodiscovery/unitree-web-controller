@@ -481,3 +481,45 @@ def test_flask_nav_and_voice_api(tmp_path):
 
     assert client.get("/api/voice/status").status_code == 200
     assert client.post("/api/voice/test_command", json={"text": "say hello"}).status_code == 200
+
+
+def test_voice_manager_no_deadlock_under_concurrent_status_and_wake(tmp_path):
+    """Regression test: concurrent ASR wake/transcript callbacks and get_status() must never AB-BA deadlock."""
+    import threading
+    from voice.voice_manager import OnboardVoiceManager
+
+    robot = MockRobotController()
+    vm = OnboardVoiceManager(robot=robot, enabled=True, wake_word_enabled=True)
+    vm.wake_store.base_dir = tmp_path
+
+    stop_flag = threading.Event()
+    errors = []
+
+    def poller():
+        try:
+            for _ in range(200):
+                if stop_flag.is_set():
+                    break
+                st = vm.get_status()
+                assert "asr" in st and "audio" in st
+        except Exception as exc:
+            errors.append(exc)
+
+    def speaker():
+        try:
+            for _ in range(100):
+                vm.asr._handle_final_utterance("robot")
+                vm.asr._handle_final_utterance("robot say hello")
+        except Exception as exc:
+            errors.append(exc)
+
+    t1 = threading.Thread(target=poller, daemon=True)
+    t2 = threading.Thread(target=speaker, daemon=True)
+    t1.start()
+    t2.start()
+    t1.join(timeout=5.0)
+    t2.join(timeout=5.0)
+    stop_flag.set()
+    assert not t1.is_alive(), "Deadlock detected in VoiceManager.get_status()!"
+    assert not t2.is_alive(), "Deadlock detected in ASR callback path!"
+    assert not errors, f"Concurrency errors: {errors}"

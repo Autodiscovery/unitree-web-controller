@@ -76,11 +76,15 @@ class OnboardVoiceFeedback:
     def set_led(self, rgb: Tuple[int, int, int]):
         if self._audio_client is None:
             return
-        try:
-            r, g, b = (max(0, min(255, int(c))) for c in rgb)
-            self._audio_client.LedControl(r, g, b)
-        except Exception:
-            pass
+        r, g, b = (max(0, min(255, int(c))) for c in rgb)
+
+        def _send_led():
+            try:
+                self._audio_client.LedControl(r, g, b)
+            except Exception:
+                pass
+
+        threading.Thread(target=_send_led, name="voice-led", daemon=True).start()
 
     def speak(self, text: str):
         if not text:

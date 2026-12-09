@@ -405,6 +405,7 @@ class OnboardVoiceManager:
         return self.robot.lie_down()
 
     def update_config(self, cfg: Dict) -> Dict:
+        new_mic_source = None
         with self._lock:
             if "muted" in cfg:
                 self.muted = bool(cfg["muted"])
@@ -420,23 +421,26 @@ class OnboardVoiceManager:
                 self.default_turn_deg = max(15.0, min(180.0, float(cfg["default_turn_deg"])))
             if "mic_source" in cfg and cfg["mic_source"] in ("auto", "g1_multicast", "alsa"):
                 if cfg["mic_source"] != self.audio_in.requested_source:
-                    self.audio_in.stop()
-                    self.audio_in.requested_source = cfg["mic_source"]
-                    if self.enabled:
-                        self.audio_in.start()
+                    new_mic_source = cfg["mic_source"]
+        if new_mic_source is not None:
+            self.audio_in.stop()
+            self.audio_in.requested_source = new_mic_source
+            if self.enabled:
+                self.audio_in.start()
         self._emit_status()
         return self.get_status()
 
     def get_status(self) -> Dict:
+        # Snapshot local fields under self._lock, then query subcomponents OUTSIDE self._lock
+        # to eliminate any possibility of lock-order inversion with asr._lock or audio_in._lock.
         with self._lock:
-            return {
+            snap = {
                 "enabled": self.enabled,
                 "muted": self.muted,
                 "confirm_lie_down": self.confirm_lie_down,
                 "auto_enter_walk": self.auto_enter_walk,
                 "step_length_m": round(self.step_length_m, 2),
                 "default_turn_deg": round(self.default_turn_deg, 1),
-                "active_motion": self.motion.active_motion(),
                 "pending_confirm": (
                     self._pending_confirm_action
                     if time.monotonic() < self._pending_confirm_until
@@ -444,11 +448,13 @@ class OnboardVoiceManager:
                 ),
                 "last_intent": self._last_intent,
                 "last_result": self._last_result,
-                "asr": self.asr.get_status(),
-                "audio": self.audio_in.get_status(),
-                "feedback": self.feedback.get_status(),
                 "history": list(self._history),
             }
+        snap["active_motion"] = self.motion.active_motion()
+        snap["asr"] = self.asr.get_status()
+        snap["audio"] = self.audio_in.get_status()
+        snap["feedback"] = self.feedback.get_status()
+        return snap
 
     def _record_event(self, event_type: str, text: str, ok: bool, message: str, params: Optional[Dict] = None):
         entry = {

@@ -236,7 +236,9 @@ class CustomWakeWordStore:
                     data = json.loads(p.read_text(encoding="utf-8"))
                     self._primary_wake_word = _clean_phrase(data.get("primary_wake_word")) or DEFAULT_WAKE_WORD
                     self._custom_aliases = [
-                        _clean_phrase(a) for a in data.get("custom_aliases", []) if _clean_phrase(a)
+                        _clean_phrase(a)
+                        for a in data.get("custom_aliases", [])
+                        if len(_clean_phrase(a)) >= 3
                     ]
                     self._acoustic_threshold = float(data.get("acoustic_threshold", 0.66))
                     self._samples = list(data.get("samples", []))
@@ -277,9 +279,9 @@ class CustomWakeWordStore:
             phrases = []
             for item in (
                 [self._primary_wake_word]
-                + self._custom_aliases
+                + [a for a in self._custom_aliases if len(_clean_phrase(a)) >= 3]
                 + [s.get("label", "") for s in self._samples]
-                + [s.get("asr_transcript", "") for s in self._samples]
+                + [s.get("asr_transcript", "") for s in self._samples if len(_clean_phrase(s.get("asr_transcript", ""))) >= 3]
             ):
                 c = _clean_phrase(item)
                 if c and c not in phrases:
@@ -342,7 +344,11 @@ class CustomWakeWordStore:
             self._templates[sid] = mfcc
             if set_as_primary and lbl_clean:
                 self._primary_wake_word = lbl_clean
-            if asr_clean and asr_clean != self._primary_wake_word and asr_clean not in self._custom_aliases:
+            if (
+                len(asr_clean) >= 3
+                and asr_clean != self._primary_wake_word
+                and asr_clean not in self._custom_aliases
+            ):
                 self._custom_aliases.append(asr_clean)
             self._save()
         return rec

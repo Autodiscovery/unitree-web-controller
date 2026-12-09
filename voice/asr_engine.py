@@ -275,6 +275,10 @@ class OfflineASREngine:
             return
 
         now = time.monotonic()
+        fast_stop_text: Optional[str] = None
+        partial_wake_word: Optional[str] = None
+        final_events: List[tuple] = []
+
         with self._lock:
             if now < self._tts_mute_until:
                 return
@@ -297,24 +301,38 @@ class OfflineASREngine:
                 if contains_stop_keyword(text) and (now - self._last_fast_stop_ts) > 1.2:
                     self._last_fast_stop_ts = now
                     self._reset_utterance()
-                    if self.on_fast_stop is not None:
-                        self.on_fast_stop(text)
-                    return
+                    fast_stop_text = text
 
                 # Fast-path partial wake word detection (instant LED feedback!)
-                if self.wake_word_enabled and now >= self._awake_until:
+                elif self.wake_word_enabled and now >= self._awake_until:
                     matched_ww = self.wake_store.match_text(text)
                     if matched_ww and (now - self._last_partial_wake_ts) > 1.5:
                         self._last_partial_wake_ts = now
                         self._awake_until = now + self.wake_window_sec
-                        if self.on_wake is not None:
-                            self.on_wake(matched_ww)
+                        partial_wake_word = matched_ww
 
-            if self._recognizer.is_endpoint(self._stream):
+            if fast_stop_text is None and self._recognizer.is_endpoint(self._stream):
                 final_text = text
                 utt_audio = np.concatenate(self._utterance_audio) if self._utterance_audio else np.zeros(0, dtype=np.float32)
                 self._reset_utterance()
-                self._handle_final_utterance(final_text, utt_audio)
+                final_events = self._plan_final_utterance(final_text, utt_audio)
+
+        # IMPORTANT: Always invoke callbacks OUTSIDE self._lock to prevent AB-BA deadlocks
+        # with VoiceManager._lock (e.g. when /api/voice/status polls get_status() concurrently).
+        if fast_stop_text is not None:
+            if self.on_fast_stop is not None:
+                self.on_fast_stop(fast_stop_text)
+            return
+
+        if partial_wake_word is not None and self.on_wake is not None:
+            self.on_wake(partial_wake_word)
+
+        for kind, payload in final_events:
+            if kind == "wake" and self.on_wake is not None:
+                self.on_wake(payload)
+            elif kind == "transcript" and self.on_transcript is not None:
+                raw_text, active = payload
+                self.on_transcript(raw_text, active)
 
     def _reset_utterance(self):
         self._recognizer.reset(self._stream)
@@ -322,20 +340,21 @@ class OfflineASREngine:
         self._utterance_audio = []
         self._utterance_samples = 0
 
-    def _handle_final_utterance(self, raw_text: str, utt_audio: Optional[np.ndarray] = None):
+    def _plan_final_utterance(self, raw_text: str, utt_audio: Optional[np.ndarray] = None) -> List[tuple]:
+        """Compute final utterance state transitions while holding self._lock; returns callbacks to fire after unlock."""
         norm = normalize_transcript(raw_text)
         now = time.monotonic()
+        events: List[tuple] = []
 
         # Always let "stop" through even if asleep
         if norm and contains_stop_keyword(norm):
-            if self.on_transcript is not None:
-                self.on_transcript(raw_text, True)
-            return
+            events.append(("transcript", (raw_text, True)))
+            return events
 
         if not self.wake_word_enabled:
-            if norm and self.on_transcript is not None:
-                self.on_transcript(raw_text, True)
-            return
+            if norm:
+                events.append(("transcript", (raw_text, True)))
+            return events
 
         # 1. Text wake-word check
         matched_wake = self.wake_store.match_text(norm) if norm else None
@@ -349,23 +368,34 @@ class OfflineASREngine:
         if matched_wake is not None:
             already_woke_recently = (now - self._last_partial_wake_ts) < 1.5
             self._awake_until = now + self.wake_window_sec
-            if not already_woke_recently and self.on_wake is not None:
-                self.on_wake(matched_wake)
+            if not already_woke_recently:
+                events.append(("wake", matched_wake))
             # If user spoke wake word + command in one breath ("robot move forward 2 steps"), dispatch!
             if norm:
                 base_phrase = self.wake_store.match_text(norm) or ""
                 remainder = norm.replace(base_phrase, "", 1).strip() if base_phrase else ""
-                if remainder and self.on_transcript is not None:
-                    self.on_transcript(raw_text, True)
-            return
+                if remainder:
+                    events.append(("transcript", (raw_text, True)))
+            return events
 
         if now < self._awake_until:
             self._awake_until = now + self.wake_window_sec
-            if norm and self.on_transcript is not None:
-                self.on_transcript(raw_text, True)
+            if norm:
+                events.append(("transcript", (raw_text, True)))
         elif norm:
-            if self.on_transcript is not None:
-                self.on_transcript(raw_text, False)
+            events.append(("transcript", (raw_text, False)))
+        return events
+
+    def _handle_final_utterance(self, raw_text: str, utt_audio: Optional[np.ndarray] = None):
+        """Compatibility wrapper used by unit tests; fires callbacks outside lock."""
+        with self._lock:
+            events = self._plan_final_utterance(raw_text, utt_audio)
+        for kind, payload in events:
+            if kind == "wake" and self.on_wake is not None:
+                self.on_wake(payload)
+            elif kind == "transcript" and self.on_transcript is not None:
+                text, active = payload
+                self.on_transcript(text, active)
 
     def transcribe_buffer(self, samples: np.ndarray) -> str:
         """Transcribe a finite 16 kHz float32 waveform (used for wake-word enrollment & tests)."""
