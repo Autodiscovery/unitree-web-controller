@@ -37,26 +37,30 @@ RC_KEY_BITS = {
     "LEFT": 1 << 15,
 }
 
-# Unitree G1 High-Level FSM IDs
+# Unitree G1 High-Level FSM IDs (Motion Control > 8.6.0.0 compatible)
 G1_FSM_NAMES = {
-    0: "Zero Torque",
-    1: "Damp",
+    0: "Zero Moment (Zero Torque)",
+    1: "Damping",
     2: "Squat",
-    3: "Sit",
-    4: "Lock Stand",
+    3: "Seated Mode",
+    4: "Locked Standing",
     200: "Start / Balance",
-    500: "Main Operation (Walk)",
-    501: "Main Operation (3-DoF Waist)",
-    702: "Lie -> Stand Up",
+    500: "Regular Mode (1-DoF Waist)",
+    501: "Regular Mode (3-DoF Waist)",
+    503: "Dance Mode",
+    550: "Mimic / Dance Motion",
+    702: "Lie -> Stand",
     706: "Squat <-> Stand",
     801: "Running Mode",
+    802: "Running Mode",
+    812: "Climb Mode",
 }
 
-# Unitree G1 Remote Control Commands (G1 R3 RC + G1 SDK LocoClient / G1ArmActionClient)
+# Unitree G1 Remote Control Commands (Motion Control Version > 8.6.0.0)
 G1_RC_COMMANDS = {
-    # --- Mode & Safety (G1) ---
+    # --- Mode & Safety (G1 > 8.6.0.0) ---
     "zero_torque": {
-        "label": "Zero Torque",
+        "label": "Zero Moment (Zero Torque)",
         "combo": "L2 + Y",
         "keys": ["L2", "Y"],
         "mode": "short",
@@ -66,7 +70,7 @@ G1_RC_COMMANDS = {
         "note": "Cuts all motor torque immediately (robot will drop if unsupported).",
     },
     "damping": {
-        "label": "Damping (Soft E-Stop)",
+        "label": "① Damping (Soft E-Stop)",
         "combo": "L2 + B",
         "keys": ["L2", "B"],
         "mode": "short",
@@ -82,28 +86,19 @@ G1_RC_COMMANDS = {
         "mode": "long_5s",
         "category": "mode",
         "priority": "estop",
-        "note": "Long-press L2+B for 5s in motion mode.",
+        "note": "In motion control mode, long-press L2+B for 5s to enter damping protection.",
     },
     "locked_standing": {
-        "label": "Lock Stand (Ready)",
+        "label": "② Locked Standing",
         "combo": "L2 + Up",
         "keys": ["L2", "UP"],
         "mode": "short",
         "category": "mode",
         "loco_rpc": "lock_stand",
-        "note": "Rises into locked ready standing pose (FSM 4).",
-    },
-    "squat_stand": {
-        "label": "Squat <-> Stand",
-        "combo": "L2 + A",
-        "keys": ["L2", "A"],
-        "mode": "short",
-        "category": "mode",
-        "loco_rpc": "squat_stand",
-        "note": "Toggle between Squat and Stand Up (FSM 706).",
+        "note": "Rises into locked ready standing pose (FSM 4). Requires manual assistance.",
     },
     "lie_stand": {
-        "label": "Lie -> Stand Up",
+        "label": "⑤ Lie -> Stand",
         "combo": "L2 + X",
         "keys": ["L2", "X"],
         "mode": "short",
@@ -113,69 +108,138 @@ G1_RC_COMMANDS = {
         "note": "Stand up from flat hard floor facing upward (FSM 702).",
     },
     "sit": {
-        "label": "Sit Down",
-        "combo": "L2 + Down",
-        "keys": ["L2", "DOWN"],
-        "mode": "short",
+        "label": "④ Seated Mode",
+        "combo": "L2 + Left (2s)",
+        "keys": ["L2", "LEFT"],
+        "mode": "long_2s",
         "category": "mode",
         "loco_rpc": "sit",
         "confirm": True,
-        "note": "Transition into seated posture (FSM 3).",
+        "note": "Long-press L2+Left (2s) to transition into Seated Mode (FSM 3).",
     },
-    # --- Motion Control & Height (G1) ---
-    "regular_mode": {
-        "label": "Regular Mode (Walk)",
-        "combo": "R1 + X",
-        "keys": ["R1", "X"],
+    "squat_stand": {
+        "label": "⑥ Squat <-> Stand",
+        "combo": "L2 + A",
+        "keys": ["L2", "A"],
         "mode": "short",
-        "category": "motion",
-        "loco_rpc": "start",
-        "note": "Main Operation / Sports walking mode (FSM 500, required for XR Teleop).",
+        "category": "mode",
+        "loco_rpc": "squat_stand",
+        "note": "Toggle between Squat and Stand Up (FSM 706).",
     },
+    "adapt_rise": {
+        "label": "Adapt Rise",
+        "combo": "R1 + R2 + X",
+        "keys": ["R1", "R2", "X"],
+        "mode": "short",
+        "category": "mode",
+        "confirm": True,
+        "note": "Adaptive stand-up recovery (R1 + R2 + X).",
+    },
+    # --- Motion Control Switching (G1 > 8.6.0.0) ---
     "running_mode": {
-        "label": "Running Mode",
-        "combo": "R2 + A",
+        "label": "③ Running Mode",
+        "combo": "R2 + A (2s)",
         "keys": ["R2", "A"],
-        "mode": "short",
+        "mode": "long_2s",
         "category": "motion",
         "loco_rpc": "run_mode",
         "confirm": True,
-        "note": "High-speed running controller (FSM 801).",
+        "note": "Long-press R2+A (2s) to enter Running Mode (FSM 801/802).",
+    },
+    "running_low_speed": {
+        "label": "Running Low Speed",
+        "combo": "R2 + Down",
+        "keys": ["R2", "DOWN"],
+        "mode": "short",
+        "category": "motion",
+        "note": "Switch to Low Speed inside Running Mode.",
+    },
+    "running_high_speed": {
+        "label": "Running High Speed",
+        "combo": "R2 + Up",
+        "keys": ["R2", "UP"],
+        "mode": "short",
+        "category": "motion",
+        "note": "Switch to High Speed inside Running Mode.",
+    },
+    "regular_mode": {
+        "label": "⑦ Regular Mode (1-DoF Waist)",
+        "combo": "R1 + X (2s)",
+        "keys": ["R1", "X"],
+        "mode": "long_2s",
+        "category": "motion",
+        "loco_rpc": "start",
+        "note": "Long-press R1+X (2s) for Regular Mode 1-DoF Waist (FSM 500, required for XR Teleop).",
     },
     "waist_3dof": {
-        "label": "3-DoF Waist Mode",
-        "combo": "R1 + Y",
+        "label": "⑦ Regular Mode (3-DoF Waist)",
+        "combo": "R1 + Y (2s)",
         "keys": ["R1", "Y"],
-        "mode": "short",
+        "mode": "long_2s",
         "category": "motion",
-        "note": "Enable 3-DoF waist control (G1 29-DOF).",
+        "loco_rpc": "start_3dof",
+        "note": "Long-press R1+Y (2s) for Regular Mode 3-DoF Waist (FSM 501).",
+    },
+    "regular_low_speed": {
+        "label": "Regular Low Speed",
+        "combo": "2× L2",
+        "keys": ["L2"],
+        "mode": "double_click",
+        "category": "motion",
+        "note": "Double-click L2 for Low Speed in Regular Mode.",
+    },
+    "regular_high_speed": {
+        "label": "Regular High Speed",
+        "combo": "2× L1",
+        "keys": ["L1"],
+        "mode": "double_click",
+        "category": "motion",
+        "note": "Double-click L1 for High Speed in Regular Mode.",
+    },
+    "climb_mode": {
+        "label": "⑧ Climb Mode",
+        "combo": "R2 + B (2s)",
+        "keys": ["R2", "B"],
+        "mode": "long_2s",
+        "category": "motion",
+        "loco_rpc": "climb_mode",
+        "confirm": True,
+        "note": "Long-press R2+B (2s) to enter Climb Mode (FSM 812).",
     },
     "walk_stand_toggle": {
-        "label": "Walk / Stand Toggle",
-        "combo": "START",
+        "label": "Stepping / Standing",
+        "combo": "2× START",
         "keys": ["START"],
-        "mode": "short",
+        "mode": "double_click",
         "category": "motion",
         "loco_rpc": "balance_toggle",
-        "note": "Toggle between stationary balance stand and stepping/walk.",
+        "note": "Double-click START to toggle Stepping / Standing (also emergency-stops dance).",
+    },
+    "voice_mode_switch": {
+        "label": "Voice Mode (Normal / Welcome)",
+        "combo": "R1 + R2 + Y",
+        "keys": ["R1", "R2", "Y"],
+        "mode": "short",
+        "category": "motion",
+        "note": "Toggle built-in robot voice mode between Normal and Welcome.",
     },
     "high_stand": {
         "label": "High Stand",
-        "combo": "L1 + Up",
-        "keys": ["L1", "UP"],
+        "combo": "SDK Height Max",
+        "keys": [],
         "mode": "short",
         "category": "motion",
         "loco_rpc": "high_stand",
-        "note": "Raise standing height to maximum.",
+        "note": "Raise standing height to maximum (SDK).",
     },
     "low_stand": {
         "label": "Low Stand",
-        "combo": "L1 + Down",
-        "keys": ["L1", "DOWN"],
+        "combo": "SDK Height Min",
+        "keys": [],
         "mode": "short",
         "category": "motion",
         "loco_rpc": "low_stand",
-        "note": "Lower standing height.",
+        "note": "Lower standing height (SDK).",
     },
     "stop_move": {
         "label": "Stop Move",
@@ -185,6 +249,116 @@ G1_RC_COMMANDS = {
         "category": "motion",
         "loco_rpc": "stop_move",
         "note": "Zero walking velocity immediately.",
+    },
+    # --- ⑨ Dance Mode (G1 > 8.6.0.0) ---
+    "dance_mode": {
+        "label": "⑨ Enter Dance Mode",
+        "combo": "R1 + B (2s)",
+        "keys": ["R1", "B"],
+        "mode": "long_2s",
+        "category": "dance",
+        "confirm": True,
+        "note": "Long-press R1+B (2s) to enter Dance Mode. Ensure required dance space is clear!",
+    },
+    "dance_stop": {
+        "label": "Emergency Stop Dance",
+        "combo": "2× START",
+        "keys": ["START"],
+        "mode": "double_click",
+        "category": "dance",
+        "priority": "estop",
+        "note": "Double-click START to emergency-stop dance during upper-body motions.",
+    },
+    "dance_charleston_1": {
+        "label": "Charleston dance 1 (→1m)",
+        "combo": "R1 + Up",
+        "keys": ["R1", "UP"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_charleston_2": {
+        "label": "Charleston dance 2 (↑1m, ←1m)",
+        "combo": "R1 + Left",
+        "keys": ["R1", "LEFT"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_charleston_3": {
+        "label": "Charleston dance 3 (↗3m)",
+        "combo": "R1 + Right",
+        "keys": ["R1", "RIGHT"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_popping_3": {
+        "label": "Popping3 (↑6m, ←3m)",
+        "combo": "R1 + Down",
+        "keys": ["R1", "DOWN"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_jeet_kune_do": {
+        "label": "Jeet Kune Do (3m×3m)",
+        "combo": "R2 + Up",
+        "keys": ["R2", "UP"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_twist": {
+        "label": "Twist (3m×3m)",
+        "combo": "R2 + Left",
+        "keys": ["R2", "LEFT"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_popping_4": {
+        "label": "Popping4 (↑4m, ←2m)",
+        "combo": "L1 + Y",
+        "keys": ["L1", "Y"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_ballet": {
+        "label": "Ballet (↖6m, →3m)",
+        "combo": "L1 + A",
+        "keys": ["L1", "A"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_folk": {
+        "label": "Folk Dance (↖2m, →4m)",
+        "combo": "L1 + B",
+        "keys": ["L1", "B"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_groove": {
+        "label": "Groove (3m×3m)",
+        "combo": "L1 + Up",
+        "keys": ["L1", "UP"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_popping_5": {
+        "label": "Popping5 (3m×3m)",
+        "combo": "L1 + Left",
+        "keys": ["L1", "LEFT"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_warmup": {
+        "label": "WarmUp (3m×3m)",
+        "combo": "L1 + Right",
+        "keys": ["L1", "RIGHT"],
+        "mode": "short",
+        "category": "dance",
+    },
+    "dance_hiphop": {
+        "label": "Hiphop (3m×3m)",
+        "combo": "L1 + Down",
+        "keys": ["L1", "DOWN"],
+        "mode": "short",
+        "category": "dance",
     },
     # --- G1 Arm Actions / Gestures (Regular Mode) ---
     "release_arm": {
@@ -586,14 +760,17 @@ class G1RemoteController:
             sticks_active = (
                 abs(lx) > 1e-3 or abs(ly) > 1e-3 or abs(rx) > 1e-3 or abs(ry) > 1e-3
             )
-            rc_active = (keys != 0) or (sticks_active and stick_transport == "rc")
+            # Always publish rt/wirelesscontroller when virtual sticks or RC keys are active:
+            # G1 firmware > 8.6.0.0 drives via rt/wirelesscontroller across Regular (500/501),
+            # Running (801/802), and Climb (812) modes (whereas LocoClient.SetVelocity is ignored in 802/812).
+            rc_active = (keys != 0) or sticks_active
 
             if rc_active:
                 self._write_frame(
-                    lx if stick_transport == "rc" else 0.0,
-                    ly if stick_transport == "rc" else 0.0,
-                    rx if stick_transport == "rc" else 0.0,
-                    ry if stick_transport == "rc" else 0.0,
+                    lx if sticks_active else 0.0,
+                    ly if sticks_active else 0.0,
+                    rx if sticks_active else 0.0,
+                    ry if sticks_active else 0.0,
                     keys,
                 )
                 tail_zero_frames = 8
@@ -601,28 +778,15 @@ class G1RemoteController:
                 self._write_frame(0.0, 0.0, 0.0, 0.0, 0)
                 tail_zero_frames -= 1
 
-            # Optional Direct SDK velocity driving (safe speed cap: 0.6 m/s fwd, 0.4 m/s lat, 0.8 rad/s yaw)
-            if stick_transport == "sdk":
-                if sticks_active and (mono - last_sdk_vel_ts) >= 0.1:
-                    last_sdk_vel_ts = mono
-                    self._sdk_vel_active = True
-                    loco = self._ensure_loco_client()
-                    if loco is not None:
-                        try:
-                            vx = round(ly * 0.6, 3)
-                            vy = round(-lx * 0.4, 3)
-                            omega = round(-rx * 0.8, 3)
-                            loco.SetVelocity(vx, vy, omega, 0.4)
-                        except Exception:
-                            pass
-                elif not sticks_active and self._sdk_vel_active:
-                    self._sdk_vel_active = False
-                    loco = self._ensure_loco_client()
-                    if loco is not None:
-                        try:
-                            loco.StopMove()
-                        except Exception:
-                            pass
+            # Also stop SDK velocity cleanly if previously active
+            if not sticks_active and self._sdk_vel_active:
+                self._sdk_vel_active = False
+                loco = self._ensure_loco_client()
+                if loco is not None:
+                    try:
+                        loco.StopMove()
+                    except Exception:
+                        pass
 
             time.sleep(period)
 
@@ -779,8 +943,12 @@ class G1RemoteController:
                     code = loco.SetFsmId(3)
                 elif rpc_name == "start":
                     code = loco.SetFsmId(500)
+                elif rpc_name == "start_3dof":
+                    code = loco.SetFsmId(501)
                 elif rpc_name == "run_mode":
                     code = loco.SetFsmId(801)
+                elif rpc_name == "climb_mode":
+                    code = loco.SetFsmId(812)
                 elif rpc_name == "high_stand":
                     code = loco.SetStandHeight((1 << 32) - 1)
                 elif rpc_name == "low_stand":

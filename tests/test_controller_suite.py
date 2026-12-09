@@ -132,6 +132,30 @@ def test_multi_robot_profiles():
     assert r1_ctrl.profile.walk_fsm_ids[0] == 811
 
 
+def test_g1_mc_8_6_0_0_rc_mappings():
+    from g1_remote_control import G1_FSM_NAMES, G1_RC_COMMANDS
+
+    assert G1_FSM_NAMES[802] == "Running Mode"
+    assert G1_FSM_NAMES[812] == "Climb Mode"
+    assert G1_RC_COMMANDS["sit"]["keys"] == ["L2", "LEFT"]
+    assert G1_RC_COMMANDS["sit"]["mode"] == "long_2s"
+    assert G1_RC_COMMANDS["running_mode"]["keys"] == ["R2", "A"]
+    assert G1_RC_COMMANDS["running_mode"]["mode"] == "long_2s"
+    assert G1_RC_COMMANDS["regular_mode"]["keys"] == ["R1", "X"]
+    assert G1_RC_COMMANDS["regular_mode"]["mode"] == "long_2s"
+    assert G1_RC_COMMANDS["waist_3dof"]["keys"] == ["R1", "Y"]
+    assert G1_RC_COMMANDS["waist_3dof"]["mode"] == "long_2s"
+    assert G1_RC_COMMANDS["climb_mode"]["keys"] == ["R2", "B"]
+    assert G1_RC_COMMANDS["climb_mode"]["mode"] == "long_2s"
+    assert G1_RC_COMMANDS["walk_stand_toggle"]["mode"] == "double_click"
+    assert G1_RC_COMMANDS["adapt_rise"]["keys"] == ["R1", "R2", "X"]
+    assert G1_RC_COMMANDS["voice_mode_switch"]["keys"] == ["R1", "R2", "Y"]
+    assert G1_RC_COMMANDS["dance_mode"]["keys"] == ["R1", "B"]
+    assert G1_RC_COMMANDS["dance_mode"]["mode"] == "long_2s"
+    assert G1_RC_COMMANDS["dance_twist"]["keys"] == ["R2", "LEFT"]
+    assert G1_RC_COMMANDS["dance_hiphop"]["keys"] == ["L1", "DOWN"]
+
+
 # =========================================================================
 # 2. Voice Command Parser (All 13 Commands + Variations + Safety)
 # =========================================================================

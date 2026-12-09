@@ -369,6 +369,22 @@ def remote_cancel():
     return jsonify({'ok': True})
 
 
+@app.route('/api/remote/sticks', methods=['POST'])
+def remote_sticks_http():
+    """HTTP fallback for virtual dual joysticks (in addition to SocketIO rc_sticks)."""
+    if remote_controller is None:
+        return jsonify({'ok': False, 'error': 'Remote control unavailable'}), 400
+    body = request.get_json(silent=True) or {}
+    remote_controller.set_sticks(
+        body.get('lx', 0.0),
+        body.get('ly', 0.0),
+        body.get('rx', 0.0),
+        body.get('ry', 0.0),
+        transport=body.get('transport', 'rc'),
+    )
+    return jsonify({'ok': True})
+
+
 @app.route('/api/remote/estop', methods=['POST'])
 def remote_estop():
     if remote_controller is None:

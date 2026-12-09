@@ -1412,6 +1412,26 @@
                 </div>
 
                 <div class="help-section">
+                    <h3>💡 Robot Status LED Color Meanings (G1 Body &amp; R3 Remote)</h3>
+                    <table class="help-table">
+                        <thead>
+                            <tr><th>G1 Body / Head LED</th><th>Robot State</th><th>Operator Meaning</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#3b82f6;margin-right:6px;"></span><strong>Solid Blue</strong></td><td>Normal Operation</td><td>Robot is active in walking / running / motion control mode.</td></tr>
+                            <tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#1d4ed8;margin-right:6px;"></span><strong>Dark / Pulsing Blue</strong></td><td>Standby / Updating</td><td>Standby, pairing, or firmware update in progress — <strong>do not power off</strong> while pulsing.</td></tr>
+                            <tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px;"></span><strong>Solid Green</strong></td><td>Seated / Ready</td><td>Robot is in Seated Mode or standing ready.</td></tr>
+                            <tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f97316;margin-right:6px;"></span><strong>Solid Orange</strong></td><td>Damping Mode</td><td>Motors are soft-stopped / passive (<code>L2 + B</code>). Support robot before releasing.</td></tr>
+                            <tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-right:6px;"></span><strong>Flashing Amber / Orange</strong></td><td>Low Battery / Thermal</td><td>Low battery or high motor temperature warning — stop and recharge / cool down.</td></tr>
+                            <tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#eab308;margin-right:6px;"></span><strong>Solid Yellow</strong></td><td>Debug / Dev Mode</td><td>Built-in motion control is released for low-level SDK / developer programs.</td></tr>
+                            <tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#a855f7;margin-right:6px;"></span><strong>Solid Purple</strong></td><td>Zero Moment (Zero Torque)</td><td>All actuator torque is cut completely (<code>L2 + Y</code>) — limbs move freely.</td></tr>
+                            <tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-right:6px;"></span><strong>Solid / Flashing Red</strong></td><td>Fault / Protective Stop</td><td>System fault or protective stop active — clear the area and check status / restart.</td></tr>
+                        </tbody>
+                    </table>
+                    <p style="margin-top:8px;font-size:11.5px;color:#cbd5e1;"><strong>Handheld R3 Remote LEDs:</strong> <strong>4 Power LEDs</strong> show battery (1 LED = 0–25%, 2 = 25–50%, 3 = 50–75%, 4 = 75–100%; flashing 1 Hz = charging). <strong>Data Link LED (solid)</strong> = linked to robot. <strong>Bluetooth LED</strong> = Explorer app pairing.</p>
+                </div>
+
+                <div class="help-section">
                     <h3>🤖 3D View, Camera &amp; Shortcuts</h3>
                     <ul>
                         <li><strong>3D Viewport:</strong> Left-drag to rotate, right-drag to pan, scroll to zoom. Click any limb on the 3D robot to inspect its live joint angle and temperature.</li>
@@ -1672,6 +1692,7 @@
         <div class="rc-tabs" id="rcTabs">
             <button class="rc-tab active" type="button" data-tab="modes">Modes &amp; Motion</button>
             <button class="rc-tab" type="button" data-tab="actions">Arm Actions</button>
+            <button class="rc-tab" type="button" data-tab="dance">Dance</button>
             <button class="rc-tab" type="button" data-tab="drive">Drive / Pad</button>
             <div class="rc-transport-wrap">
                 <span>Transport:</span>
@@ -1683,45 +1704,49 @@
         </div>
 
         <div class="rc-content">
-            <!-- TAB 1: G1 Modes & Motion Control -->
+            <!-- TAB 1: G1 Modes & Motion Control (Motion Control > 8.6.0.0) -->
             <div class="rc-pane active" data-pane="modes">
                 <div class="rc-section">
                     <div class="rc-section-head">
-                        <span class="rc-section-title">Mode &amp; Posture (G1)</span>
-                        <span class="rc-section-hint mono">★ Click · Confirm = click twice (3s)</span>
+                        <span class="rc-section-title">Mode &amp; Posture (MC &gt; 8.6.0.0)</span>
+                        <span class="rc-section-hint mono">★ Short · ▲ 2s Hold · Confirm = 2× click</span>
                     </div>
                     <div class="rc-grid-2">
                         <button class="rc-cmd-btn warn" type="button" data-cmd="zero_torque" data-confirm="true">
-                            <span class="rc-cmd-lbl">Zero Torque (FSM 0)</span>
+                            <span class="rc-cmd-lbl">Zero Moment (FSM 0)</span>
                             <span class="rc-cmd-combo mono"><span>L2 + Y</span><span class="rc-tag-short">★ Confirm</span></span>
                         </button>
                         <button class="rc-cmd-btn danger" type="button" data-cmd="damping">
-                            <span class="rc-cmd-lbl">Damping (FSM 1)</span>
+                            <span class="rc-cmd-lbl">① Damping (FSM 1)</span>
                             <span class="rc-cmd-combo mono"><span>L2 + B</span><span class="rc-tag-short">★ Instant</span></span>
                         </button>
                         <button class="rc-cmd-btn" type="button" data-cmd="locked_standing">
-                            <span class="rc-cmd-lbl">Lock Stand (FSM 4)</span>
+                            <span class="rc-cmd-lbl">② Locked Standing (FSM 4)</span>
                             <span class="rc-cmd-combo mono"><span>L2 + Up</span><span class="rc-tag-short">★ Ready</span></span>
                         </button>
-                        <button class="rc-cmd-btn" type="button" data-cmd="squat_stand">
-                            <span class="rc-cmd-lbl">Squat &lt;-&gt; Stand (FSM 706)</span>
-                            <span class="rc-cmd-combo mono"><span>L2 + A</span><span class="rc-tag-short">★</span></span>
-                        </button>
                         <button class="rc-cmd-btn warn" type="button" data-cmd="lie_stand" data-confirm="true">
-                            <span class="rc-cmd-lbl">Lie -&gt; Stand Up (FSM 702)</span>
+                            <span class="rc-cmd-lbl">⑤ Lie -&gt; Stand (FSM 702)</span>
                             <span class="rc-cmd-combo mono"><span>L2 + X</span><span class="rc-tag-short">★ Confirm</span></span>
                         </button>
                         <button class="rc-cmd-btn warn" type="button" data-cmd="sit" data-confirm="true">
-                            <span class="rc-cmd-lbl">Sit Down (FSM 3)</span>
-                            <span class="rc-cmd-combo mono"><span>L2 + Down</span><span class="rc-tag-short">★ Confirm</span></span>
+                            <span class="rc-cmd-lbl">④ Seated Mode (FSM 3)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + Left (2s)</span><span class="rc-tag-long">▲ Confirm</span></span>
                         </button>
-                    </div>
-                    <div class="rc-grid-2" style="margin-top:6px;">
+                        <button class="rc-cmd-btn" type="button" data-cmd="squat_stand">
+                            <span class="rc-cmd-lbl">⑥ Squat &lt;-&gt; Stand (FSM 706)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + A</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn warn" type="button" data-cmd="adapt_rise" data-confirm="true">
+                            <span class="rc-cmd-lbl">Adapt Rise</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + R2 + X</span><span class="rc-tag-short">★ Confirm</span></span>
+                        </button>
                         <button class="rc-cmd-btn danger" type="button" data-cmd="damping_protect">
                             <span class="rc-cmd-lbl">Damping Protect (5s)</span>
-                            <span class="rc-cmd-combo mono"><span>L2 + B (Hold 5s)</span><span class="rc-tag-long">▲ 5s</span></span>
+                            <span class="rc-cmd-combo mono"><span>L2 + B (5s)</span><span class="rc-tag-long">▲ 5s</span></span>
                         </button>
-                        <button class="rc-cmd-btn warn" type="button" id="rcDevModeBtn" title="Calls MotionSwitcherClient.ReleaseMode() to enter Debug / Development Mode (L2+R2)">
+                    </div>
+                    <div style="margin-top:6px;">
+                        <button class="rc-cmd-btn warn" type="button" id="rcDevModeBtn" style="width:100%;" title="Calls MotionSwitcherClient.ReleaseMode() to enter Debug / Development Mode (L2+R2)">
                             <span class="rc-cmd-lbl" id="rcDevModeLbl">Enter Dev / Debug Mode</span>
                             <span class="rc-cmd-combo mono"><span>L2 + R2 · ReleaseMode</span><span class="rc-tag-short" id="rcDevModeTag">★ Confirm</span></span>
                         </button>
@@ -1730,52 +1755,67 @@
 
                 <div class="rc-section">
                     <div class="rc-section-head">
-                        <span class="rc-section-title">Motion Control &amp; Height</span>
-                        <span class="rc-section-hint mono">Sports Mode Locomotion</span>
+                        <span class="rc-section-title">Motion Control Switching (MC &gt; 8.6.0.0)</span>
+                        <span class="rc-section-hint mono">★ Short · ▲ 2s Hold</span>
                     </div>
                     <div class="rc-grid-3">
-                        <button class="rc-cmd-btn indigo" type="button" data-cmd="regular_mode">
-                            <span class="rc-cmd-lbl">Regular Mode (Walk)</span>
-                            <span class="rc-cmd-combo mono"><span>R1 + X · FSM 500</span><span class="rc-tag-short">★</span></span>
-                        </button>
                         <button class="rc-cmd-btn warn" type="button" data-cmd="running_mode" data-confirm="true">
-                            <span class="rc-cmd-lbl">Running Mode</span>
-                            <span class="rc-cmd-combo mono"><span>R2 + A · FSM 801</span><span class="rc-tag-short">Confirm</span></span>
+                            <span class="rc-cmd-lbl">③ Running Mode</span>
+                            <span class="rc-cmd-combo mono"><span>R2 + A (2s)</span><span class="rc-tag-long">▲ Confirm</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="running_low_speed">
+                            <span class="rc-cmd-lbl">Run: Low Speed</span>
+                            <span class="rc-cmd-combo mono"><span>R2 + Down</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="running_high_speed">
+                            <span class="rc-cmd-lbl">Run: High Speed</span>
+                            <span class="rc-cmd-combo mono"><span>R2 + Up</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn indigo" type="button" data-cmd="regular_mode">
+                            <span class="rc-cmd-lbl">⑦ Regular (1-DoF)</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + X (2s)</span><span class="rc-tag-long">▲ 500</span></span>
                         </button>
                         <button class="rc-cmd-btn indigo" type="button" data-cmd="waist_3dof">
-                            <span class="rc-cmd-lbl">3-DoF Waist Mode</span>
-                            <span class="rc-cmd-combo mono"><span>R1 + Y (RC)</span><span class="rc-tag-short">★</span></span>
+                            <span class="rc-cmd-lbl">⑦ Regular (3-DoF)</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + Y (2s)</span><span class="rc-tag-long">▲ 501</span></span>
+                        </button>
+                        <button class="rc-cmd-btn warn" type="button" data-cmd="climb_mode" data-confirm="true">
+                            <span class="rc-cmd-lbl">⑧ Climb Mode</span>
+                            <span class="rc-cmd-combo mono"><span>R2 + B (2s)</span><span class="rc-tag-long">▲ Confirm</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="regular_low_speed">
+                            <span class="rc-cmd-lbl">Reg: Low Speed</span>
+                            <span class="rc-cmd-combo mono"><span>2× L2</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="regular_high_speed">
+                            <span class="rc-cmd-lbl">Reg: High Speed</span>
+                            <span class="rc-cmd-combo mono"><span>2× L1</span><span class="rc-tag-short">★</span></span>
                         </button>
                         <button class="rc-cmd-btn" type="button" data-cmd="walk_stand_toggle">
-                            <span class="rc-cmd-lbl">Walk / Stand Toggle</span>
-                            <span class="rc-cmd-combo mono"><span>START</span><span class="rc-tag-short">★</span></span>
-                        </button>
-                        <button class="rc-cmd-btn" type="button" data-cmd="high_stand">
-                            <span class="rc-cmd-lbl">High Stand</span>
-                            <span class="rc-cmd-combo mono"><span>L1 + Up</span><span class="rc-tag-short">★</span></span>
-                        </button>
-                        <button class="rc-cmd-btn" type="button" data-cmd="low_stand">
-                            <span class="rc-cmd-lbl">Low Stand</span>
-                            <span class="rc-cmd-combo mono"><span>L1 + Down</span><span class="rc-tag-short">★</span></span>
+                            <span class="rc-cmd-lbl">Stepping / Stand</span>
+                            <span class="rc-cmd-combo mono"><span>2× START</span><span class="rc-tag-short">★</span></span>
                         </button>
                     </div>
-                    <div style="margin-top:6px;">
-                        <button class="rc-cmd-btn danger" type="button" data-cmd="stop_move" style="width:100%;">
-                            <span class="rc-cmd-lbl">Stop Movement (Zero Velocity)</span>
-                            <span class="rc-cmd-combo mono"><span>LocoClient.StopMove()</span><span class="rc-tag-short">★ Instant</span></span>
+                    <div class="rc-grid-2" style="margin-top:6px;">
+                        <button class="rc-cmd-btn" type="button" data-cmd="voice_mode_switch">
+                            <span class="rc-cmd-lbl">Voice: Normal / Welcome</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + R2 + Y</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn danger" type="button" data-cmd="stop_move">
+                            <span class="rc-cmd-lbl">Stop Movement</span>
+                            <span class="rc-cmd-combo mono"><span>Zero Velocity</span><span class="rc-tag-short">★ Instant</span></span>
                         </button>
                     </div>
                 </div>
 
                 <div class="rc-section">
                     <details class="rc-tips-details">
-                        <summary>Unitree G1 Remote Control Quick Reference</summary>
+                        <summary>Unitree G1 Motion Control (&gt; 8.6.0.0) Quick Reference</summary>
                         <ul>
-                            <li><b>Standard Startup (Standing):</b> Damping (<code>L2+B</code>) → Lock Stand (<code>L2+Up</code>) → Regular Walk Mode (<code>R1+X</code>, FSM 500).</li>
-                            <li><b>From Squat:</b> Damping (<code>L2+B</code>) → Squat &lt;-&gt; Stand (<code>L2+A</code>, FSM 706) → Regular Mode (<code>R1+X</code>).</li>
-                            <li><b>XR Teleoperate (Sports Mode):</b> Stand the robot in <b>Regular Mode (R1+X)</b> before launching XR Teleop from the right panel.</li>
-                            <li><b>Emergency Stop:</b> Click <b>E-STOP DAMP</b> anytime to zero sticks, stop XR teleop, and trigger Damping (<code>L2+B</code> + <code>LocoClient.Damp()</code>).</li>
-                            <li><b>Direct G1 SDK vs Virtual RC:</b> Direct G1 SDK calls <code>LocoClient</code> / <code>G1ArmActionClient</code> RPCs directly; Virtual RC publishes R3 gamepad packets on <code>rt/wirelesscontroller</code>.</li>
+                            <li><b>Seated Power-On (Recommended):</b> Turn On → ① Damping (<code>L2+B</code>) → ② Locked Standing (<code>L2+Up</code>, assist upright) → ③ Running (<code>R2+A 2s</code>) or ⑦ Regular (<code>R1+X 2s</code>) → Demo → ④ Seated (<code>L2+Left 2s</code>) → Turn Off.</li>
+                            <li><b>From Squat:</b> Turn On → ① Damping (<code>L2+B</code>) → ⑥ Squat &lt;-&gt; Stand (<code>L2+A</code>) → Demo → ⑥ Squat → Turn Off.</li>
+                            <li><b>XR Teleoperate (Sports Mode):</b> Stand in <b>⑦ Regular Mode (R1+X, FSM 500)</b> before launching XR Teleop.</li>
+                            <li><b>Emergency Stop:</b> Click <b>E-STOP DAMP</b> anytime (or hold <code>L2+B</code> 5s in motion mode for Damping Protection; double-click <code>START</code> to stop a dance).</li>
                         </ul>
                     </details>
                 </div>
@@ -1871,14 +1911,88 @@
                 </div>
             </div>
 
-            <!-- TAB 3: Virtual Dual Joysticks & Raw RC Pad -->
+            <!-- TAB 3: ⑨ Dance Mode (Motion Control > 8.6.0.0) -->
+            <div class="rc-pane" data-pane="dance">
+                <div class="rc-section">
+                    <div class="rc-section-head">
+                        <span class="rc-section-title">⑨ Dance Mode (MC &gt; 8.6.0.0)</span>
+                        <span class="rc-section-hint mono">Clear required floor space before running</span>
+                    </div>
+                    <div class="rc-grid-2" style="margin-bottom:6px;">
+                        <button class="rc-cmd-btn warn" type="button" data-cmd="dance_mode" data-confirm="true">
+                            <span class="rc-cmd-lbl">⑨ Enter Dance Mode</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + B (2s)</span><span class="rc-tag-long">▲ Confirm</span></span>
+                        </button>
+                        <button class="rc-cmd-btn danger" type="button" data-cmd="dance_stop">
+                            <span class="rc-cmd-lbl">Emergency Stop Dance</span>
+                            <span class="rc-cmd-combo mono"><span>2× START</span><span class="rc-tag-short">★ STOP</span></span>
+                        </button>
+                    </div>
+                    <div class="rc-grid-3">
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_charleston_1">
+                            <span class="rc-cmd-lbl">Charleston 1 (→1m)</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + Up</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_charleston_2">
+                            <span class="rc-cmd-lbl">Charleston 2 (↑1m ←1m)</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + Left</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_charleston_3">
+                            <span class="rc-cmd-lbl">Charleston 3 (↗3m)</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + Right</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_popping_3">
+                            <span class="rc-cmd-lbl">Popping3 (↑6m ←3m)</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + Down</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_jeet_kune_do">
+                            <span class="rc-cmd-lbl">Jeet Kune Do (3×3m)</span>
+                            <span class="rc-cmd-combo mono"><span>R2 + Up</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_twist">
+                            <span class="rc-cmd-lbl">Twist (3×3m)</span>
+                            <span class="rc-cmd-combo mono"><span>R2 + Left</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_popping_4">
+                            <span class="rc-cmd-lbl">Popping4 (↑4m ←2m)</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + Y</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_ballet">
+                            <span class="rc-cmd-lbl">Ballet (↖6m →3m)</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + A</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_folk">
+                            <span class="rc-cmd-lbl">Folk Dance (↖2m →4m)</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + B</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_groove">
+                            <span class="rc-cmd-lbl">Groove (3×3m)</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + Up</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_popping_5">
+                            <span class="rc-cmd-lbl">Popping5 (3×3m)</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + Left</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_warmup">
+                            <span class="rc-cmd-lbl">WarmUp (3×3m)</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + Right</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="dance_hiphop">
+                            <span class="rc-cmd-lbl">Hiphop (3×3m)</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + Down</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: Virtual Dual Joysticks & Raw RC Pad -->
             <div class="rc-pane" data-pane="drive">
                 <div class="rc-section">
                     <div class="rc-section-head">
                         <span class="rc-section-title">Virtual Dual Joysticks</span>
                         <div style="display:flex;align-items:center;gap:8px;">
-                            <span class="rc-section-hint mono">Scale: <b id="stickScaleVal">50%</b></span>
-                            <input type="range" id="stickScaleSlider" min="20" max="100" step="5" value="50" style="width:82px;accent-color:#38bdf8;">
+                            <span class="rc-section-hint mono">Scale: <b id="stickScaleVal">60%</b></span>
+                            <input type="range" id="stickScaleSlider" min="20" max="100" step="5" value="60" style="width:82px;accent-color:#38bdf8;">
                             <button class="cam-mini-btn" id="zeroSticksBtn" type="button">Zero</button>
                         </div>
                     </div>
@@ -1903,7 +2017,7 @@
                         </div>
                     </div>
                     <div class="rc-section-hint" style="text-align:center;margin-top:4px;">
-                        Drag pads to walk/turn (uses selected Transport). Releases automatically to zero (0.6s server watchdog).
+                        Drag pads to walk/turn (works in Regular, Running &amp; Climb modes). Releases automatically to zero (0.6s server watchdog).
                     </div>
                 </div>
 
@@ -3166,13 +3280,22 @@
         }
 
         function emitSticksNow() {
-            socket.emit('rc_sticks', {
+            const payload = {
                 lx: stickState.lx,
                 ly: stickState.ly,
                 rx: stickState.rx,
                 ry: stickState.ry,
-                transport: rcTransportSelect ? rcTransportSelect.value : 'rc',
-            });
+                transport: 'rc',
+            };
+            if (socket && socket.connected) {
+                socket.emit('rc_sticks', payload);
+            } else {
+                fetch('/api/remote/sticks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                }).catch(() => {});
+            }
         }
 
         function ensureStickStream() {

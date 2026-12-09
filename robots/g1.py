@@ -34,7 +34,7 @@ G1_PROFILE = RobotProfile(
     template_name="index_g1.html",
     default_port=DEFAULT_PORT,
     default_host=DEFAULT_HOST,
-    walk_fsm_ids=(500, 501, 801),
+    walk_fsm_ids=(500, 501, 801, 802, 812),
     stand_fsm_ids=(4, 200),
     fsm_names=dict(G1_FSM_NAMES),
     supports_g1_audio_multicast=True,
@@ -110,9 +110,17 @@ class G1RobotController(BaseRobotController):
 
     def set_velocity(self, vx: float, vy: float, omega: float, duration: float = 0.5) -> Tuple[bool, str]:
         vx, vy, omega = self.clamp_velocity(vx, vy, omega)
+        fsm = self.get_fsm_id()
+        # In Running (801/802) and Climb (812) modes on G1 > 8.6.0.0, LocoClient.SetVelocity
+        # is ignored by firmware; drive via rt/wirelesscontroller sticks instead.
+        if fsm in (801, 802, 812) or getattr(self._rc, "_loco_client", None) is None:
+            lim = self.profile.nav_limits
+            ly = max(-1.0, min(1.0, vx / max(0.3, lim.max_vx)))
+            lx = max(-1.0, min(1.0, -vy / max(0.2, lim.max_vy)))
+            rx = max(-1.0, min(1.0, -omega / max(0.3, lim.max_omega)))
+            self._rc.set_sticks(lx, ly, rx, 0.0, transport="rc")
+            return True, f"WirelessController({lx:.2f}, {ly:.2f}, {rx:.2f})"
         loco = getattr(self._rc, "_loco_client", None)
-        if loco is None:
-            return False, "G1 LocoClient not initialized"
         try:
             code = loco.SetVelocity(vx, vy, omega, float(duration))
             if code in (0, None):
