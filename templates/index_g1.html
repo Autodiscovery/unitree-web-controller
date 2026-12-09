@@ -1210,12 +1210,12 @@
 
         .help-popup {
             position: fixed;
-            top: 88px;
+            top: 84px;
             left: 50%;
             transform: translateX(-50%);
-            width: 680px;
-            max-width: 95vw;
-            max-height: calc(100vh - 110px);
+            width: 780px;
+            max-width: 96vw;
+            max-height: calc(100vh - 104px);
             z-index: 330;
             display: none;
             flex-direction: column;
@@ -1375,12 +1375,12 @@
         </div>
     </div>
 
-    <!-- Floating Draggable Help & Documentation Pop-up -->
-    <div class="help-popup popup-glass" id="helpPopup" role="dialog" aria-label="G1 Web UI Help and Documentation">
+    <!-- Floating Draggable Help & Operator Guide Pop-up -->
+    <div class="help-popup popup-glass" id="helpPopup" role="dialog" aria-label="Unitree Web Controller Operator Guide">
         <div class="rc-header" id="helpDragHandle">
             <div class="cam-title-group">
                 <span class="dot" style="background:#fbbf24;"></span>
-                <span class="cam-title">G1 Web Dashboard — Help &amp; Documentation</span>
+                <span class="cam-title">Unitree Web Controller — Operator Guide</span>
             </div>
             <div class="cam-actions">
                 <button class="close-btn" id="helpCloseBtn" type="button" title="Close Help (Esc)">×</button>
@@ -1388,154 +1388,220 @@
         </div>
 
         <div class="rc-tabs" id="helpTabs">
-            <button class="rc-tab active" type="button" data-help-tab="overview">Overview &amp; 3D</button>
-            <button class="rc-tab" type="button" data-help-tab="remote">G1 Remote Control</button>
-            <button class="rc-tab" type="button" data-help-tab="xr">XR Teleop (Quest 3)</button>
-            <button class="rc-tab" type="button" data-help-tab="camera">Camera &amp; System</button>
+            <button class="rc-tab active" type="button" data-help-tab="quickstart">Quick Start &amp; Safety</button>
+            <button class="rc-tab" type="button" data-help-tab="remote">Remote Control</button>
+            <button class="rc-tab" type="button" data-help-tab="missions">Missions &amp; Nav</button>
+            <button class="rc-tab" type="button" data-help-tab="xr">VR Teleop</button>
+            <button class="rc-tab" type="button" data-help-tab="voice">Voice Commands</button>
+            <button class="rc-tab" type="button" data-help-tab="debug">Troubleshooting</button>
         </div>
 
         <div class="rc-content">
-            <!-- HELP TAB 1: Overview & 3D Monitor -->
-            <div class="help-pane active" data-help-pane="overview">
+            <!-- HELP TAB 1: Quick Start & Safety -->
+            <div class="help-pane active" data-help-pane="quickstart">
                 <div class="help-section">
-                    <h3>🤖 3D Motor Temperature &amp; Live Pose Monitor</h3>
-                    <p>This dashboard renders the full <strong>Unitree G1 29-DOF</strong> URDF model in real time using telemetry from DDS topic <code>rt/lowstate</code> (polled at 20 Hz for low onboard CPU usage).</p>
+                    <h3>🛡️ Essential Safety Rules</h3>
+                    <div class="help-callout danger">
+                        <strong>Emergency Stop:</strong> Click the red <strong>E-STOP DAMP</strong> button inside <strong>Remote Control</strong>, press <strong>L2 + B</strong> on the physical handheld controller, or say <strong>"Stop"</strong> out loud to the robot. This immediately halts walking, pauses any running mission, stops VR teleoperation, and relaxes the motors into Damping mode.
+                    </div>
                     <ul>
-                        <li><strong>Rotate / Orbit:</strong> Left-click + drag anywhere on the 3D scene.</li>
-                        <li><strong>Pan Camera:</strong> Right-click + drag.</li>
-                        <li><strong>Zoom:</strong> Scroll mouse wheel.</li>
-                        <li><strong>Inspect Motor:</strong> Click any robot link to open the Motor Information panel showing <strong>Motor ID</strong>, <strong>Position</strong> (deg / rad), <strong>Velocity</strong>, <strong>Torque</strong>, <strong>Surface Temp</strong>, <strong>Winding Temp</strong>, and <strong>Average Temp</strong>.</li>
-                        <li><strong>Right Controls Panel:</strong> Toggle <code>Auto Rotate</code>, <code>Show Positions</code> (live URDF joint kinematics), <code>Reset Camera</code>, and <code>Wireframe</code>.</li>
+                        <li><strong>Confirm Before Moving:</strong> Always check that the top-right status indicator is <strong>Green (Connected)</strong> and verify the robot's current state in the header <strong>Mode</strong> badge before sending commands.</li>
+                        <li><strong>Two-Click Safety Buttons:</strong> High-risk actions (<code>Zero Torque</code>, <code>Lie -&gt; Stand Up</code>, <code>Sit Down</code>, <code>Running Mode</code>) require clicking <strong>twice within 3 seconds</strong> to prevent accidental activation.</li>
+                        <li><strong>Watch Motor Temperatures:</strong> If limbs turn <strong>Orange (75°C+)</strong> or <strong>Red (90°C+)</strong> on the 3D view, pause operation and let the robot rest in Sit or Damping mode.</li>
                     </ul>
                 </div>
 
                 <div class="help-section">
-                    <h3>🌡️ Temperature Color Scale</h3>
-                    <table class="help-table">
+                    <h3>🤖 3D View, Camera &amp; Shortcuts</h3>
+                    <ul>
+                        <li><strong>3D Viewport:</strong> Left-drag to rotate, right-drag to pan, scroll to zoom. Click any limb on the 3D robot to inspect its live joint angle and temperature.</li>
+                        <li><strong>Camera Feed (<span class="help-kbd">C</span>):</strong> Opens the live head camera. Switch between <strong>Color</strong> and <strong>Depth</strong>, change FPS, pause, or save a JPEG snapshot.</li>
+                        <li><strong>Draggable Windows:</strong> Drag any panel by its title bar; click a panel to bring it to the front.</li>
+                    </ul>
+                    <table class="help-table" style="margin-top:6px;">
                         <thead>
-                            <tr><th>Temperature</th><th>Color</th><th>Meaning</th></tr>
+                            <tr><th>Key</th><th>Opens / Toggles</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td class="mono">30°C</td><td>Blue</td><td>Cold / Idle</td></tr>
-                            <tr><td class="mono">45°C</td><td>Green</td><td>Normal operating range</td></tr>
-                            <tr><td class="mono">60°C</td><td>Yellow</td><td>Warm (monitor under load)</td></tr>
-                            <tr><td class="mono">75°C</td><td>Orange</td><td>Hot</td></tr>
-                            <tr><td class="mono">90°C – 120°C</td><td>Red / Deep Red</td><td>Very Hot / Critical — rest robot</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="help-section">
-                    <h3>⌨️ Keyboard Shortcuts &amp; Pop-up Windows</h3>
-                    <table class="help-table">
-                        <thead>
-                            <tr><th>Shortcut</th><th>Action</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr><td><span class="help-kbd">R</span></td><td>Open / Close <strong>G1 Remote Control</strong> pop-up</td></tr>
-                            <tr><td><span class="help-kbd">C</span></td><td>Open / Close <strong>G1 Head Camera Feed</strong> pop-up</td></tr>
-                            <tr><td><span class="help-kbd">H</span> or <span class="help-kbd">?</span></td><td>Open / Close this <strong>Help &amp; Documentation</strong> window</td></tr>
+                            <tr><td><span class="help-kbd">R</span></td><td><strong>Remote Control</strong> (posture, walking pad, arm gestures, E-STOP)</td></tr>
+                            <tr><td><span class="help-kbd">N</span></td><td><strong>Navigation &amp; Missions</strong> (mapping, localization, waypoints, patrol)</td></tr>
+                            <tr><td><span class="help-kbd">V</span></td><td><strong>Voice (Robot)</strong> (on-robot voice settings, mic meter, command log)</td></tr>
+                            <tr><td><span class="help-kbd">C</span></td><td><strong>Camera Feed</strong> (live head camera stream)</td></tr>
+                            <tr><td><span class="help-kbd">H</span> or <span class="help-kbd">?</span></td><td>This <strong>Operator Guide</strong></td></tr>
                             <tr><td><span class="help-kbd">Esc</span></td><td>Close open pop-up windows</td></tr>
                         </tbody>
                     </table>
-                    <p style="margin-top:6px;">All pop-ups can be <strong>dragged</strong> by their top title bar; clicking a pop-up brings it to the front.</p>
                 </div>
             </div>
 
-            <!-- HELP TAB 2: G1 Remote Control -->
+            <!-- HELP TAB 2: Remote Control -->
             <div class="help-pane" data-help-pane="remote">
                 <div class="help-section">
-                    <h3>🎮 Opening &amp; Using G1 Remote Control</h3>
-                    <p>Click <strong>Remote Control</strong> in the top header (or press <span class="help-kbd">R</span>). The header <code>Mode</code> badge shows the live G1 <code>MotionSwitcher</code> mode and <code>LocoClient</code> FSM ID (e.g., <code>Sports (AI) · Zero Torque (0)</code>).</p>
-                    <div class="help-callout danger">
-                        <strong>Safety / E-STOP DAMP:</strong> Clicking the red <strong>E-STOP DAMP</strong> button immediately stops XR Teleop (if running), zeros virtual sticks, sends <code>L2+B</code> on RC, and calls <code>LocoClient.Damp()</code>. High-risk buttons (<code>Zero Torque</code>, <code>Lie -&gt; Stand Up</code>, <code>Sit Down</code>, <code>Running Mode</code>, <code>Dev Mode</code>) require a <strong>two-click confirmation</strong> within 3 seconds.
+                    <h3>🧍 Standing Up Safely</h3>
+                    <p>Open <strong>Remote Control</strong> (<span class="help-kbd">R</span>) and stay on the <strong>Modes &amp; Motion</strong> tab:</p>
+                    <ol>
+                        <li><strong>From Support / Gantry:</strong> Click <strong>Damping</strong> → click <strong>Lock Stand</strong> → gently lower the robot until both feet are planted flat on the ground → click <strong>Regular Mode (Walk)</strong>.</li>
+                        <li><strong>From Squat / Seated:</strong> Click <strong>Damping</strong> → click <strong>Squat &lt;-&gt; Stand</strong> → once upright, click <strong>Regular Mode (Walk)</strong>.</li>
+                        <li><strong>From Lying Flat on a Hard Floor:</strong> Clear at least 1.5 m around the robot → double-click <strong>Lie -&gt; Stand Up</strong> → once balanced, switch to <strong>Regular Mode (Walk)</strong>.</li>
+                    </ol>
+                    <div class="help-callout warn">
+                        <strong>Never use Zero Torque while standing unsupported</strong> — the motors go completely limp and the robot will fall immediately.
                     </div>
                 </div>
 
                 <div class="help-section">
-                    <h3>⚡ Transport Modes</h3>
+                    <h3>🕹️ Driving &amp; Arm Gestures</h3>
                     <ul>
-                        <li><strong>Direct G1 SDK (Default):</strong> Calls <code>LocoClient</code> and <code>G1ArmActionClient</code> RPCs directly over DDS. Recommended for reliable FSM mode transitions and all 18 built-in arm gestures.</li>
-                        <li><strong>Virtual RC (DDS):</strong> Publishes emulated Unitree R3 wireless gamepad packets on <code>rt/wirelesscontroller</code> at 50 Hz (only while active, with automatic zero-tail frames on release).</li>
+                        <li><strong>Drive / Pad Tab:</strong> Make sure the robot is in <strong>Walk Mode</strong>. Drag the <strong>Left Stick</strong> to walk forward/back/sideways and the <strong>Right Stick</strong> to turn. Start with the <strong>Scale</strong> slider at <code>30%–50%</code> indoors. Releasing the stick automatically stops the robot.</li>
+                        <li><strong>Arm Actions Tab:</strong> While standing stably in Walk Mode, tap any gesture (<code>High Wave</code>, <code>Shake Hand</code>, <code>High Five</code>, <code>Clap</code>, etc.). Tap <strong>Release Arm</strong> to return the arms to neutral before walking fast.</li>
+                        <li><strong>Transport Selector:</strong> Leave set to <strong>Direct SDK</strong> for normal operation. Only switch to <strong>Virtual RC</strong> if you specifically need raw emulated handheld gamepad combos.</li>
+                        <li><strong>Shutting Down Safely:</strong> Stop moving → support on gantry (or click <strong>Sit Down</strong>) → click <strong>Damping</strong> before turning off battery power.</li>
                     </ul>
-                </div>
-
-                <div class="help-section">
-                    <h3>🧭 Common G1 Operating Sequences</h3>
-                    <ol>
-                        <li><strong>Stand Up (from Hang / Support):</strong> <code>Damping (L2+B)</code> → <code>Lock Stand (L2+Up, FSM 4)</code> → lower gently onto feet → <code>Regular Mode / Walk (R1+X, FSM 500)</code>.</li>
-                        <li><strong>Stand Up (from Squat):</strong> <code>Damping (L2+B)</code> → <code>Squat &lt;-&gt; Stand (L2+A, FSM 706)</code> → <code>Regular Mode (R1+X, FSM 500)</code>.</li>
-                        <li><strong>Arm Actions Tab:</strong> While standing in Regular Mode, click any gesture (<code>High Wave</code>, <code>Shake Hand</code>, <code>High Five</code>, <code>Hug</code>, <code>Heart</code>, etc.). Click <strong>Release Arm (#99)</strong> to return arms to neutral.</li>
-                        <li><strong>Drive / Pad Tab:</strong> Drag the <strong>Left Stick</strong> to move/strafe and <strong>Right Stick</strong> to turn (adjust max speed with the <code>Scale</code> slider). Releasing the pad or switching windows automatically zeros velocity (0.6s server dead-man watchdog). Use <strong>Raw R3 RC Buttons</strong> to latch modifiers (<code>L1/L2/R1/R2/SELECT</code>) and hold action keys.</li>
-                    </ol>
                 </div>
             </div>
 
-            <!-- HELP TAB 3: XR Teleop (Meta Quest 3) -->
-            <div class="help-pane" data-help-pane="xr">
+            <!-- HELP TAB 3: Missions & Waypoint Navigation -->
+            <div class="help-pane" data-help-pane="missions">
                 <div class="help-section">
-                    <h3>🥽 XR Teleoperate in Sports Mode (Meta Quest 3)</h3>
-                    <p>Located in the right sidebar, the <strong>XR Teleop</strong> panel runs <code>unitree_robotics_suite/teleop/teleop_hand_and_arm.py</code> pre-configured safely for this robot:</p>
-                    <ul>
-                        <li><strong>Sports Mode (<code>--motion</code>)</strong> is always enforced — uses <code>rt/arm_sdk</code> so the standing Unitree RL balance/walking controller stays active.</li>
-                        <li><strong>Arms Only (No Hands):</strong> Launched for <code>G1_29</code> with no end-effector (<code>--ee</code> omitted).</li>
-                        <li><strong>Quest 3 LAN:</strong> Configured for Meta Quest 3 on the robot LAN (<code>192.168.123.217</code>) connecting to this robot at <code>192.168.123.164:8012</code>.</li>
-                    </ul>
-                    <div class="help-callout warn">
-                        <strong>Before Launching:</strong> Make sure the G1 is standing stably in <strong>Regular Mode (R1+X, FSM 500)</strong> (not Running Mode) with plenty of clearance around both arms.
-                    </div>
-                </div>
-
-                <div class="help-section">
-                    <h3>📋 Step-by-Step Quest 3 Teleoperation</h3>
+                    <h3>🗺️ 3-Step Autonomous Navigation Procedure</h3>
+                    <p>Open <strong>Navigation</strong> (<span class="help-kbd">N</span>) and follow the 3 steps across the top bar:</p>
                     <ol>
-                        <li>Select <strong>Input Mode</strong>:
+                        <li><strong>Step 1 — Map Environment:</strong> Click <strong>Start Mapping</strong>, then slowly walk the robot around the area (using Remote Control or the physical handheld controller) so the laser fills in the walls. Enter a map name and click <strong>Stop &amp; Save</strong>. (You can also <strong>Load</strong> a previously saved map or use <strong>Import .zip</strong> / <strong>Zip</strong> to transfer maps.)</li>
+                        <li><strong>Step 2 — Localize Robot:</strong> With a map loaded, open <strong>2. Localize Robot</strong>. Click and drag on the map where the robot is physically standing — drag the arrow in the direction the robot is facing. Check that the bright cyan live laser scan lines up with the gray map walls.</li>
+                        <li><strong>Step 3 — Waypoints &amp; Missions:</strong>
                             <ul>
-                                <li><code>Hand Tracking</code> — tracks both wrists/arms using Quest 3 bare-hand tracking.</li>
-                                <li><code>Quest Controllers</code> — tracks arms with controllers, plus thumbstick walking (<code>0.3 m/s</code> limit), <code>Right A</code> to stop, and pressing <strong>both thumbsticks</strong> for soft Damping E-stop.</li>
+                                <li><strong>Place Waypoints:</strong> Walk the robot to each point and click <strong>+ Drop WP at Robot</strong>, or click-and-drag directly on the map to set position and facing direction.</li>
+                                <li><strong>Create a Mission:</strong> Check the waypoints you want to visit, type a mission name, choose <strong>Repeat Loop</strong> (for continuous patrol), keep <strong>Obstacle Avoidance</strong> checked, set a safe max speed (<code>0.35–0.50 m/s</code>), and click <strong>Save Mission</strong>.</li>
+                                <li><strong>Execute:</strong> Ensure the robot is in <strong>Walk Mode</strong>, select the mission, and click <strong>Run</strong>.</li>
                             </ul>
                         </li>
-                        <li>Select <strong>Display Mode</strong>: <code>Pass-Through</code> (recommended — shows the real room through Quest 3 cameras without needing a separate camera server), or <code>Ego</code> / <code>Immersive</code>.</li>
-                        <li>Click <strong>Launch XR Teleop (Sports Mode)</strong> and confirm. Wait for the status badge to turn blue: <code>Ready · Open Quest 3</code>.</li>
-                        <li>On the Meta Quest 3, open <strong>Meta Quest Browser</strong> and go to:<br>
-                            <code>https://192.168.123.164:8012?ws=wss://192.168.123.164:8012</code><br>
-                            Accept the self-signed certificate warning, then tap <strong>Enter VR / AR</strong>.</li>
-                        <li>Click <strong>Start Arm Tracking (r)</strong> in this web UI — status turns green (<code>Tracking Active</code>) and the G1 arms smoothly follow your movements.</li>
-                        <li>When finished, click <strong>Stop &amp; Return Arms Home (q)</strong>. This sends <code>CMD_STOP</code> over IPC so both arms return smoothly to home and ramp the <code>arm_sdk</code> blend weight back to <code>0</code>.</li>
+                    </ol>
+                </div>
+
+                <div class="help-section">
+                    <h3>⏯️ Mission Controls &amp; Obstacle Avoidance</h3>
+                    <ul>
+                        <li><strong>Run / Pause / Continue / Stop:</strong> Click <strong>Pause</strong> at any time to halt in place without losing your place in the mission; click <strong>Continue</strong> to resume toward the current waypoint. Click <strong>Stop</strong> to cancel the mission completely.</li>
+                        <li><strong>Single Waypoint Go-To:</strong> Click <strong>Go To</strong> next to any waypoint in the list to walk directly there with obstacle avoidance.</li>
+                        <li><strong>Obstacle Avoidance Status (<code>OBS</code> badge):</strong>
+                            <ul>
+                                <li><strong>CLEAR:</strong> Path is open; robot walks at mission speed.</li>
+                                <li><strong>CAUTION:</strong> Object detected nearby; robot automatically slows down and steers around it.</li>
+                                <li><strong>BLOCKED:</strong> Object is too close in front; robot stops immediately, waits to plan a detour, and automatically pauses with a voice alert if blocked too long.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Instant Human Takeover:</strong> Moving any joystick, clicking <strong>E-STOP</strong>, or saying <strong>"Stop"</strong> immediately pauses the mission.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- HELP TAB 4: VR Teleoperation -->
+            <div class="help-pane" data-help-pane="xr">
+                <div class="help-section">
+                    <h3>🥽 Meta Quest 3 Teleoperation Checklist</h3>
+                    <div class="help-callout warn">
+                        <strong>Before Starting:</strong> Place the robot standing stably in <strong>Regular Mode (Walk)</strong> (not Running Mode) with at least <strong>2 meters of clear space</strong> around both arms, and verify the Quest 3 is on the same Wi-Fi network as the robot.
+                    </div>
+                    <ol>
+                        <li>In the right-hand <strong>XR Teleop</strong> panel, choose <strong>Input Mode</strong>:
+                            <ul>
+                                <li><strong>Hand Tracking:</strong> Tracks your bare hands and arms naturally.</li>
+                                <li><strong>Quest Controllers:</strong> Tracks arms with controllers, lets you walk slowly using the thumbsticks, press <strong>Right A</strong> to stop walking, or press <strong>both thumbsticks together</strong> for an immediate soft Damping E-stop.</li>
+                            </ul>
+                        </li>
+                        <li>Choose <strong>Display Mode</strong>: <strong>Pass-Through</strong> is recommended so you can always see the real robot and room around you.</li>
+                        <li>Click <strong>Launch XR Teleop</strong> and confirm. Wait until the badge turns blue: <code>Ready · Open Quest 3</code>.</li>
+                        <li>Put on the Meta Quest 3, open <strong>Meta Quest Browser</strong>, open the Quest URL displayed in the panel, accept the local security warning, and tap <strong>Enter VR / AR</strong>.</li>
+                        <li>Hold your arms comfortably at your sides, then click <strong>Start Arm Tracking</strong> in this web UI. Once the badge turns green (<code>Tracking Active</code>), move smoothly — the robot's arms will mirror yours while its legs stay balanced.</li>
+                        <li><strong>Finishing Safely:</strong> Click <strong>Stop &amp; Return Arms Home</strong> and wait 2–3 seconds while both arms smoothly lower back to neutral before walking the robot or removing the headset.</li>
                     </ol>
                 </div>
             </div>
 
-            <!-- HELP TAB 4: Camera & System -->
-            <div class="help-pane" data-help-pane="camera">
+            <!-- HELP TAB 5: Voice Commands -->
+            <div class="help-pane" data-help-pane="voice">
                 <div class="help-section">
-                    <h3>📷 Live G1 Head Camera Feed</h3>
-                    <p>Click <strong>Camera Feed</strong> in the header (or press <span class="help-kbd">C</span>) to open the floating, resizable live camera window.</p>
+                    <h3>🎙️ Speaking to the Robot (On-Robot Voice)</h3>
+                    <p>Voice recognition runs <strong>directly on the robot</strong> — speak clearly toward the robot's head (no browser microphone or internet is required). Open <strong>Voice (Robot)</strong> (<span class="help-kbd">V</span>) to see live transcripts, mute the mic, or change settings.</p>
                     <ul>
-                        <li><strong>Color / Depth Switch:</strong> Streams live <strong>1920×1080 Color</strong> or <strong>Colorized Depth</strong> from the onboard Intel RealSense D435i (via the running <code>g1-platform</code> service), and automatically falls back to Unitree <code>VideoClient</code> (<code>videohub</code>) if <code>g1-platform</code> is stopped.</li>
-                        <li><strong>On-Demand Streaming:</strong> Zero camera bandwidth/CPU is consumed while the popup is closed.</li>
-                        <li><strong>Controls:</strong> Choose <code>5 / 10 / 15 / 20 FPS</code>, <code>Pause / Resume</code>, download a full-res JPEG via <code>Snapshot</code>, or toggle <code>Expand</code> / <code>Full</code> screen.</li>
+                        <li><strong>Wake Word (Default ON):</strong> Say <strong>"Hey Unitree"</strong> (or <strong>"Robot"</strong>). The robot's head LED turns <strong>Blue</strong> and listens for 8 seconds. Each command extends the listening window. (You can uncheck <em>Wake Word</em> in the Voice panel for hands-free demos in quiet rooms.)</li>
+                        <li><strong>Always-Ready Emergency Stop:</strong> Saying <strong>"Stop"</strong> works immediately at any time — even without saying the wake word first.</li>
+                        <li><strong>Head LED Colors:</strong> <strong>Blue</strong> = Listening · <strong>Green</strong> = Executing · <strong>Yellow</strong> = Paused / Obstacle · <strong>Red</strong> = Stopped.</li>
                     </ul>
                 </div>
 
                 <div class="help-section">
-                    <h3>⚙️ Background Service &amp; Network Info</h3>
-                    <p>This web dashboard runs automatically on boot via a lingering user <code>systemd</code> service (<code>unitree-temperature-monitor.service</code>).</p>
+                    <h3>🗣️ Supported Voice Commands</h3>
+                    <table class="help-table">
+                        <thead>
+                            <tr><th>Say This</th><th>What the Robot Does</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>"Stop"</strong></td><td>Immediately stops walking/turning and pauses any active mission (no wake word needed).</td></tr>
+                            <tr><td><strong>"Move forward [X] steps"</strong></td><td>Walks forward X steps (e.g. <em>"Move forward 3 steps"</em>); stops early if an obstacle is ahead.</td></tr>
+                            <tr><td><strong>"Move back"</strong> / <strong>"Move back [X] steps"</strong></td><td>Steps slowly backward (default 1 step) with rear obstacle check.</td></tr>
+                            <tr><td><strong>"Turn left"</strong> / <strong>"Turn right"</strong></td><td>Turns in place 90° (or specify angle, e.g. <em>"Turn right 45 degrees"</em>).</td></tr>
+                            <tr><td><strong>"Start mission"</strong></td><td>Runs the active mission (or say <em>"Start mission [name]"</em>).</td></tr>
+                            <tr><td><strong>"Pause mission"</strong></td><td>Pauses the running mission in place without losing progress.</td></tr>
+                            <tr><td><strong>"Continue mission"</strong></td><td>Resumes the paused mission from the robot's current position.</td></tr>
+                            <tr><td><strong>"Place waypoint"</strong></td><td>Saves a new numbered waypoint at the robot's current location.</td></tr>
+                            <tr><td><strong>"Go to waypoint [X]"</strong></td><td>Navigates to waypoint number or name X with obstacle avoidance (e.g. <em>"Go to waypoint 2"</em>).</td></tr>
+                            <tr><td><strong>"Say hello"</strong> / <strong>"Wave"</strong></td><td>Waves hand and greets out loud.</td></tr>
+                            <tr><td><strong>"Get up"</strong> / <strong>"Stand up"</strong></td><td>Safely recovers/stands up into ready or walking posture.</td></tr>
+                            <tr><td><strong>"Lie down"</strong></td><td>Prompts <em>"Say confirm lie down"</em> for safety (if confirmation is on), then safely sits/lies down.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- HELP TAB 6: Troubleshooting & Recovery -->
+            <div class="help-pane" data-help-pane="debug">
+                <div class="help-section">
+                    <h3>🔧 What to Do When Something Doesn't Respond</h3>
                     <ul>
-                        <li><strong>Dashboard URLs:</strong> <code>http://192.168.123.164:8081</code> (LAN) · <code>http://localhost:8081</code> (local)</li>
-                        <li><strong>Check service status:</strong> <code>systemctl --user status unitree-temperature-monitor.service</code></li>
-                        <li><strong>View live logs:</strong> <code>journalctl --user -u unitree-temperature-monitor.service -f</code></li>
-                        <li><strong>Restart dashboard:</strong> <code>systemctl --user restart unitree-temperature-monitor.service</code></li>
+                        <li><strong>Robot ignores Drive / Walk commands:</strong>
+                            Check the header <strong>Mode</strong> badge. If it shows <code>Zero Torque</code>, <code>Damping</code>, or <code>Lock Stand</code>, open <strong>Remote Control</strong> (<span class="help-kbd">R</span>) and transition to <strong>Regular Mode (Walk)</strong>. Also check that the physical handheld remote isn't holding a button, and click <strong>Cancel</strong> if a timed command is stuck.
+                        </li>
+                        <li><strong>Robot won't leave Dev / Debug Mode:</strong>
+                            If the header shows <code>Dev Mode</code>, use the physical handheld controller (<code>L2 + R2</code>) or power-cycle the robot to restore normal Sports Mode.
+                        </li>
+                        <li><strong>Mission won't start or robot stops mid-mission:</strong>
+                            Verify all 3 steps in <strong>Navigation</strong> (<span class="help-kbd">N</span>): a map is <strong>Loaded</strong>, the robot is <strong>Localized</strong>, and the robot is in <strong>Walk Mode</strong>. If the <code>OBS</code> badge says <strong>BLOCKED</strong>, remove the obstacle and click <strong>Continue</strong>. If the live cyan scan drifted off the map walls, click <strong>Stop</strong> and re-drag the robot's position in <strong>2. Localize Robot</strong>.
+                        </li>
+                        <li><strong>VR Teleop freezes or Quest 3 won't connect:</strong>
+                            Click <strong>Stop &amp; Return Arms Home</strong>, wait 3 seconds, then click <strong>Launch XR Teleop</strong> again. On the Quest 3, confirm Wi-Fi is connected to the robot network, reload the browser tab, and tap <strong>Enter VR / AR</strong> again.
+                        </li>
+                        <li><strong>Voice commands aren't triggering:</strong>
+                            Open <strong>Voice (Robot)</strong> (<span class="help-kbd">V</span>): verify <strong>Mute</strong> is unchecked, check that the mic level bar moves when you speak, and confirm whether <strong>Wake Word</strong> is checked (if ON, say <em>"Hey Unitree"</em> first). Try typing a phrase into the <strong>Test Command</strong> box to verify robot execution separately from the microphone.
+                        </li>
+                        <li><strong>Head Camera is black or frozen:</strong>
+                            Click <strong>Pause</strong> then <strong>Resume</strong>, lower FPS to <code>10 FPS</code>, or close (<span class="help-kbd">C</span>) and reopen the camera pop-up.
+                        </li>
+                        <li><strong>Motors overheating (Orange / Red):</strong>
+                            Pause missions/teleop, place the robot in <strong>Sit Down</strong> or <strong>Damping</strong>, and allow 5–10 minutes to cool before resuming.
+                        </li>
                     </ul>
-                    <div class="help-callout info">
-                        <strong>Tip:</strong> All JavaScript libraries (Three.js, STLLoader, OrbitControls, Socket.IO) are served locally from the robot, so this entire web UI works 100% offline on the robot's LAN.
-                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3>🔄 How to Restart Different Functions</h3>
+                    <table class="help-table">
+                        <thead>
+                            <tr><th>Problem Scope</th><th>Recommended Recovery Action</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>Single Feature Stuck</strong><br>(Mission / VR / Camera / Voice)</td><td>Click <strong>Stop</strong> → <strong>Start</strong> inside that panel (or toggle <strong>Mute</strong> off/on for Voice; close &amp; reopen Camera).</td></tr>
+                            <tr><td><strong>Web Page Unresponsive</strong></td><td>Refresh the browser (<span class="help-kbd">Ctrl+R</span> / <span class="help-kbd">Cmd+R</span>). Saved maps, waypoints, and robot state are preserved.</td></tr>
+                            <tr><td><strong>Dashboard Disconnected</strong><br>(Red dot, page won't load)</td><td>Restart the onboard web controller without rebooting the robot:<br><code>sudo systemctl restart unitree-temperature-monitor.service</code></td></tr>
+                            <tr><td><strong>Robot Still Unresponsive</strong><br>(Full Reset — Last Resort)</td><td>Support the robot or put it in <strong>Damping / Sit</strong> → power off the robot battery → wait <strong>10 seconds</strong> → power back on. The web controller launches automatically on boot.</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
 
         <div class="cam-footer mono">
-            <span>Unitree G1 29-DOF Web Monitor · Port 8081</span>
+            <span>Unitree Humanoid Web Controller · G1 / H2 / H2-X / R1</span>
             <span>Drag bar · Press H / ? to toggle · Esc to close</span>
         </div>
     </div>
