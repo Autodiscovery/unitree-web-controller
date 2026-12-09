@@ -315,7 +315,20 @@ class OfflineASREngine:
                 final_text = text
                 utt_audio = np.concatenate(self._utterance_audio) if self._utterance_audio else np.zeros(0, dtype=np.float32)
                 self._reset_utterance()
-                final_events = self._plan_final_utterance(final_text, utt_audio)
+                endpoint_pending = (final_text, utt_audio)
+            else:
+                endpoint_pending = None
+
+        # Run acoustic MFCC/DTW matching outside self._lock so status polls never wait on audio math
+        if endpoint_pending is not None:
+            ep_text, ep_audio = endpoint_pending
+            ac_match = None
+            if self.wake_word_enabled and ep_audio is not None and len(ep_audio) > 0:
+                ac_hit, ac_score, ac_label = self.wake_store.match_audio(ep_audio)
+                if ac_hit:
+                    ac_match = f"{ac_label} (voice match {int(ac_score * 100)}%)"
+            with self._lock:
+                final_events = self._plan_final_utterance(ep_text, utt_audio=None, precomputed_acoustic_match=ac_match)
 
         # IMPORTANT: Always invoke callbacks OUTSIDE self._lock to prevent AB-BA deadlocks
         # with VoiceManager._lock (e.g. when /api/voice/status polls get_status() concurrently).
@@ -340,7 +353,12 @@ class OfflineASREngine:
         self._utterance_audio = []
         self._utterance_samples = 0
 
-    def _plan_final_utterance(self, raw_text: str, utt_audio: Optional[np.ndarray] = None) -> List[tuple]:
+    def _plan_final_utterance(
+        self,
+        raw_text: str,
+        utt_audio: Optional[np.ndarray] = None,
+        precomputed_acoustic_match: Optional[str] = None,
+    ) -> List[tuple]:
         """Compute final utterance state transitions while holding self._lock; returns callbacks to fire after unlock."""
         norm = normalize_transcript(raw_text)
         now = time.monotonic()
@@ -360,10 +378,13 @@ class OfflineASREngine:
         matched_wake = self.wake_store.match_text(norm) if norm else None
 
         # 2. Acoustic template wake-word check (if user recorded custom wake word!)
-        if matched_wake is None and utt_audio is not None and len(utt_audio) > 0:
-            ac_hit, ac_score, ac_label = self.wake_store.match_audio(utt_audio)
-            if ac_hit:
-                matched_wake = f"{ac_label} (voice match {int(ac_score * 100)}%)"
+        if matched_wake is None:
+            if precomputed_acoustic_match is not None:
+                matched_wake = precomputed_acoustic_match
+            elif utt_audio is not None and len(utt_audio) > 0:
+                ac_hit, ac_score, ac_label = self.wake_store.match_audio(utt_audio)
+                if ac_hit:
+                    matched_wake = f"{ac_label} (voice match {int(ac_score * 100)}%)"
 
         if matched_wake is not None:
             already_woke_recently = (now - self._last_partial_wake_ts) < 1.5

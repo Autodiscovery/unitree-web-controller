@@ -1,6 +1,11 @@
+import os
+# Prevent ARM64 OpenBLAS multi-thread spin deadlock (exec_blas_async_wait) when
+# voice MFCC/DTW and LiDAR/SLAM threads run numpy matmul concurrently.
+for _blas_env in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_blas_env, "1")
+
 import sys
 import time
-import os
 import secrets
 import logging
 import argparse
