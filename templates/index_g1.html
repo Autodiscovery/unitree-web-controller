@@ -1547,7 +1547,7 @@
                         <li><strong>Wake Word (Default: "Robot"):</strong> Say <strong>"Robot"</strong> (or your own custom recorded wake word). The robot's head LED turns <strong>Blue</strong> and listens for 8 seconds. Each command extends the listening window.</li>
                         <li><strong>Record Your Own Wake Word:</strong> Open <strong>Voice (Robot)</strong> (<span class="help-kbd">V</span>), type a name (optional), and click <strong>Record on Robot Mic (3s)</strong> — speak your custom word clearly toward the robot's head. You can record multiple samples, upload a `.wav`, or click <strong>Reset</strong> to return to <code>"robot"</code>.</li>
                         <li><strong>Always-Ready Emergency Stop:</strong> Saying <strong>"Stop"</strong> works immediately at any time — even without saying the wake word first.</li>
-                        <li><strong>Head LED Colors (Voice):</strong> <strong>Blue</strong> = Listening · <strong>Purple</strong> = Recording Wake Word · <strong>Green</strong> = Executing · <strong>Yellow</strong> = Paused / Obstacle · <strong>Red</strong> = Stopped.</li>
+                        <li><strong>Head LED Colors (Voice):</strong> <strong>Blue</strong> = Listening · <strong>Teal</strong> = Follow Me · <strong>Purple</strong> = Recording Wake Word · <strong>Green</strong> = Executing · <strong>Yellow</strong> = Paused / Obstacle · <strong>Red</strong> = Stopped.</li>
                     </ul>
                 </div>
 
@@ -1558,7 +1558,9 @@
                             <tr><th>Say This</th><th>What the Robot Does</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td><strong>"Stop"</strong></td><td>Immediately stops walking/turning and pauses any active mission (no wake word needed).</td></tr>
+                            <tr><td><strong>"Stop"</strong></td><td>Immediately stops walking/turning, exits Follow Me, and pauses any active mission (no wake word needed).</td></tr>
+                            <tr><td><strong>"Follow me"</strong></td><td>Locks onto the closest person in the head camera view and follows at ~1.2 m distance with obstacle avoidance.</td></tr>
+                            <tr><td><strong>"Stop following"</strong></td><td>Exits Follow Me mode and stops the robot in place.</td></tr>
                             <tr><td><strong>"Move forward [X] steps"</strong></td><td>Walks forward X steps (e.g. <em>"Move forward 3 steps"</em>); stops early if an obstacle is ahead.</td></tr>
                             <tr><td><strong>"Move back"</strong> / <strong>"Move back [X] steps"</strong></td><td>Steps slowly backward (default 1 step) with rear obstacle check.</td></tr>
                             <tr><td><strong>"Turn left"</strong> / <strong>"Turn right"</strong></td><td>Turns in place 90° (or specify angle, e.g. <em>"Turn right 45 degrees"</em>).</td></tr>

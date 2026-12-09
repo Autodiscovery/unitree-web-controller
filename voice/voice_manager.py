@@ -22,6 +22,7 @@ from voice.audio_input import OnboardAudioInput
 from voice.command_parser import VoiceIntent, parse_voice_command
 from voice.feedback import (
     LED_EXECUTING,
+    LED_FOLLOWING,
     LED_IDLE,
     LED_LISTENING,
     LED_PAUSED,
@@ -39,6 +40,7 @@ class OnboardVoiceManager:
         self,
         robot: BaseRobotController,
         mission_runner=None,
+        follow_controller=None,
         obstacle_check: Optional[Callable[[str], Tuple[bool, float]]] = None,
         interface: str = "eth0",
         enabled: bool = True,
@@ -50,6 +52,7 @@ class OnboardVoiceManager:
     ):
         self.robot = robot
         self.mission_runner = mission_runner
+        self.follow_controller = follow_controller
         self.interface = interface
         self.enabled = enabled
         self.confirm_lie_down = confirm_lie_down
@@ -259,11 +262,35 @@ class OnboardVoiceManager:
         if action == "stop":
             self._pending_confirm_action = None
             self.motion.cancel()
+            if self.follow_controller is not None and self.follow_controller.is_running():
+                self.follow_controller.stop(reason="voice_stop")
             if self.mission_runner is not None:
                 self.mission_runner.pause_mission(reason="voice_stop")
             self.robot.stop_move()
             self.feedback.set_led(LED_STOPPED)
-            ok, msg, spoken = True, "Stopped all motion and paused mission", "Stopping"
+            ok, msg, spoken = True, "Stopped all motion, follow mode, and paused mission", "Stopping"
+
+        # --- Follow Me ---
+        elif action == "follow_me":
+            if self.follow_controller is None:
+                ok, msg, spoken = False, "Follow Me controller not available", "Follow me is not available"
+            else:
+                self.motion.cancel()
+                ok, msg = self.follow_controller.start(auto_enter_walk=self.auto_enter_walk)
+                if ok:
+                    self.feedback.set_led(LED_FOLLOWING)
+                    spoken = "Following you"
+                else:
+                    spoken = msg
+
+        elif action == "stop_follow":
+            if self.follow_controller is not None:
+                ok, msg = self.follow_controller.stop(reason="voice_stop_follow")
+            else:
+                ok, msg = True, "Follow Me not active"
+            self.robot.stop_move()
+            self.feedback.set_led(LED_IDLE)
+            spoken = "Stopped following"
 
         # --- Safety Confirmation ---
         elif action == "confirm":
@@ -279,6 +306,8 @@ class OnboardVoiceManager:
         # --- Move Forward X Steps ---
         elif action == "move_forward":
             steps = int(params.get("steps", 1))
+            if self.follow_controller is not None and self.follow_controller.is_running():
+                self.follow_controller.stop(reason="voice_override")
             if self.mission_runner is not None and self.mission_runner.is_running():
                 self.mission_runner.pause_mission(reason="voice_override")
             ok, msg = self.motion.move_steps(
@@ -292,6 +321,8 @@ class OnboardVoiceManager:
         # --- Move Back [X Steps] ---
         elif action == "move_back":
             steps = int(params.get("steps", 1))
+            if self.follow_controller is not None and self.follow_controller.is_running():
+                self.follow_controller.stop(reason="voice_override")
             if self.mission_runner is not None and self.mission_runner.is_running():
                 self.mission_runner.pause_mission(reason="voice_override")
             ok, msg = self.motion.move_steps(
@@ -306,6 +337,8 @@ class OnboardVoiceManager:
         elif action in ("turn_right", "turn_left"):
             left = action == "turn_left"
             angle = float(params.get("angle_deg", self.default_turn_deg))
+            if self.follow_controller is not None and self.follow_controller.is_running():
+                self.follow_controller.stop(reason="voice_override")
             if self.mission_runner is not None and self.mission_runner.is_running():
                 self.mission_runner.pause_mission(reason="voice_override")
             ok, msg = self.motion.turn_degrees(
@@ -321,6 +354,8 @@ class OnboardVoiceManager:
                 ok, msg = False, "Navigation mission runner not available"
             else:
                 self.motion.cancel()
+                if self.follow_controller is not None and self.follow_controller.is_running():
+                    self.follow_controller.stop(reason="mission_override")
                 ok, msg = self.mission_runner.run_mission(params.get("mission_ref"))
             spoken = "Starting mission" if ok else msg
 
@@ -337,6 +372,8 @@ class OnboardVoiceManager:
                 ok, msg = False, "Navigation mission runner not available"
             else:
                 self.motion.cancel()
+                if self.follow_controller is not None and self.follow_controller.is_running():
+                    self.follow_controller.stop(reason="mission_override")
                 ok, msg = self.mission_runner.continue_mission()
             spoken = "Continuing mission" if ok else msg
 
@@ -355,6 +392,8 @@ class OnboardVoiceManager:
                 ok, msg = False, "Navigation mission runner not available"
             else:
                 self.motion.cancel()
+                if self.follow_controller is not None and self.follow_controller.is_running():
+                    self.follow_controller.stop(reason="mission_override")
                 wp_ref = params.get("wp_ref", "")
                 ok, msg = self.mission_runner.goto_waypoint(wp_ref)
                 spoken = f"Going to waypoint {wp_ref}" if ok else msg
@@ -362,11 +401,15 @@ class OnboardVoiceManager:
         # --- Gestures & Posture ---
         elif action == "say_hello":
             self.motion.cancel()
+            if self.follow_controller is not None and self.follow_controller.is_running():
+                self.follow_controller.stop(reason="voice_gesture")
             ok, msg = self.robot.wave_hello()
             spoken = "Hello! Nice to meet you." if ok else msg
 
         elif action == "get_up":
             self.motion.cancel()
+            if self.follow_controller is not None and self.follow_controller.is_running():
+                self.follow_controller.stop(reason="voice_posture")
             if self.mission_runner is not None and self.mission_runner.is_running():
                 self.mission_runner.pause_mission(reason="voice_posture")
             ok, msg = self.robot.stand_up()
@@ -384,7 +427,7 @@ class OnboardVoiceManager:
                 ok, msg = self._do_lie_down()
                 spoken = "Lying down" if ok else msg
 
-        if ok and action not in ("stop", "pause_mission"):
+        if ok and action not in ("stop", "stop_follow", "follow_me", "pause_mission"):
             self.feedback.set_led(LED_EXECUTING)
         if spoken:
             self.feedback.speak(spoken)
@@ -399,6 +442,8 @@ class OnboardVoiceManager:
 
     def _do_lie_down(self) -> Tuple[bool, str]:
         self.motion.cancel()
+        if self.follow_controller is not None and self.follow_controller.is_running():
+            self.follow_controller.stop(reason="voice_lie_down")
         if self.mission_runner is not None and self.mission_runner.is_running():
             self.mission_runner.pause_mission(reason="voice_lie_down")
         self.robot.stop_move()

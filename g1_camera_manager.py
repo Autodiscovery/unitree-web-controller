@@ -171,7 +171,7 @@ class G1CameraManager:
                 self._last_error = None
             return buf
 
-    def stream_generator(self, target_fps: float = 15.0):
+    def stream_generator(self, target_fps: float = 15.0, frame_processor=None):
         """Yield MJPEG multipart color frames while viewer stays connected."""
         target_fps = max(1.0, min(25.0, float(target_fps)))
         interval = 1.0 / target_fps
@@ -184,6 +184,11 @@ class G1CameraManager:
                 t0 = time.monotonic()
                 frame = self.fetch_frame(max_age=interval * 0.75)
                 if frame is not None:
+                    if frame_processor is not None:
+                        try:
+                            frame = frame_processor(frame)
+                        except Exception:
+                            pass
                     yield (
                         b"--frame\r\n"
                         b"Content-Type: image/jpeg\r\n"

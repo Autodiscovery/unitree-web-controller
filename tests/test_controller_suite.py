@@ -523,3 +523,161 @@ def test_voice_manager_no_deadlock_under_concurrent_status_and_wake(tmp_path):
     assert not t1.is_alive(), "Deadlock detected in VoiceManager.get_status()!"
     assert not t2.is_alive(), "Deadlock detected in ASR callback path!"
     assert not errors, f"Concurrency errors: {errors}"
+
+
+# =====================================================================
+# 8. "Follow Me" Perception, Tracking, Control & Voice/API Tests
+# =====================================================================
+
+def test_follow_me_voice_commands():
+    from voice.command_parser import parse_voice_command
+
+    for phrase in ("robot follow me", "follow me", "start following", "come with me"):
+        intent = parse_voice_command(phrase)
+        assert intent is not None and intent.action == "follow_me", f"Failed on {phrase}"
+
+    for phrase in ("robot stop following", "stop following", "unfollow", "stay here"):
+        intent = parse_voice_command(phrase)
+        assert intent is not None and intent.action == "stop_follow", f"Failed on {phrase}"
+
+
+def test_distance_estimator_lidar_fusion_and_monocular_fallback():
+    from follow.distance_estimator import DistanceEstimator
+    from follow.person_detector import PersonDetection
+
+    est = DistanceEstimator(hfov_deg=69.0, vfov_deg=42.0)
+    # Person centered in 640x480 image -> bearing ~ 0 rad
+    det = PersonDetection(x1=260, y1=100, x2=380, y2=440, confidence=0.9, img_width=640, img_height=480)
+
+    # Synthetic LiDAR: person cluster at x=1.20m + background wall at x=4.0m
+    person_pts = np.array([[1.20, y, 1.0] for y in np.linspace(-0.12, 0.12, 12)], dtype=np.float32)
+    wall_pts = np.array([[4.00, y, 1.0] for y in np.linspace(-0.15, 0.15, 10)], dtype=np.float32)
+    scan = np.vstack([person_pts, wall_pts])
+
+    res = est.estimate(det, lidar_points_body=scan)
+    assert res.source == "lidar_fusion"
+    assert abs(res.distance_m - 1.20) < 0.08
+    assert abs(res.bearing_rad) < 0.05
+
+    # Without LiDAR/depth -> monocular fallback
+    res_mono = est.estimate(det, lidar_points_body=None, depth_map_m=None)
+    assert res_mono.source == "monocular_est"
+    assert 0.5 <= res_mono.distance_m <= 6.0
+
+
+def test_closest_target_tracker_selects_closest_and_handles_loss():
+    from follow.distance_estimator import DistanceEstimator
+    from follow.person_detector import PersonDetection
+    from follow.target_tracker import ClosestTargetTracker
+
+    tracker = ClosestTargetTracker(estimator=DistanceEstimator(), min_acquire_frames=2, search_timeout_sec=2.0)
+    # 3 humans: left at 2.8m, center at 1.35m (closest), right at 3.5m
+    det_far_left = PersonDetection(x1=40, y1=160, x2=110, y2=340, confidence=0.85, img_width=640, img_height=480)
+    det_closest = PersonDetection(x1=270, y1=80, x2=370, y2=450, confidence=0.92, img_width=640, img_height=480)
+    det_far_right = PersonDetection(x1=520, y1=180, x2=580, y2=330, confidence=0.80, img_width=640, img_height=480)
+
+    pts = np.vstack([
+        np.array([[1.35, y, 1.0] for y in np.linspace(-0.08, 0.08, 10)], dtype=np.float32),
+        np.array([[2.80, 1.10 + y, 1.0] for y in np.linspace(-0.08, 0.08, 10)], dtype=np.float32),
+        np.array([[3.50, -1.30 + y, 1.0] for y in np.linspace(-0.08, 0.08, 10)], dtype=np.float32),
+    ])
+
+    st1, t1 = tracker.update([det_far_left, det_closest, det_far_right], lidar_points_body=pts, now=10.0)
+    assert st1 == "acquiring" and t1 is None
+    st2, t2 = tracker.update([det_far_left, det_closest, det_far_right], lidar_points_body=pts, now=10.1)
+    assert st2 == "tracking" and t2 is not None
+    assert abs(t2.distance_m - 1.35) < 0.10
+    assert t2.bbox == det_closest.bbox
+
+    # Occlusion -> searching, then lost_paused after timeout
+    st3, _ = tracker.update([], lidar_points_body=pts, now=10.5)
+    assert st3 == "searching"
+    st4, t4 = tracker.update([], lidar_points_body=pts, now=13.0)
+    assert st4 == "lost_paused" and t4 is None
+
+
+def test_follow_controller_standoff_turn_in_place_and_target_masked_obstacles():
+    import math
+    from follow.follow_controller import FollowMeController
+    from follow.target_tracker import TrackedTarget
+
+    robot = MockRobotController()
+    fc = FollowMeController(robot=robot, target_distance_m=1.20, deadband_m=0.15, max_speed_mps=0.45, allow_backup=False)
+
+    # 1. Inside 1.2m deadband (1.22m, straight ahead) -> holding, vx=0, omega=0
+    t_hold = TrackedTarget((260, 100, 380, 440), 640, 480, 0.9, distance_m=1.22, bearing_rad=0.02, distance_source="lidar_fusion", last_seen_ts=1.0)
+    st, vx, vy, om, zone, _ = fc.compute_follow_command("tracking", t_hold, np.zeros((0, 2), dtype=np.float32), dt=0.1)
+    assert st == "holding" and vx == 0.0 and om == 0.0
+
+    # 2. Target at 2.2m straight ahead, with target's own LiDAR cluster at 2.2m -> NOT blocked, moves forward
+    t_far = TrackedTarget((260, 100, 380, 440), 640, 480, 0.9, distance_m=2.20, bearing_rad=0.0, distance_source="lidar_fusion", last_seen_ts=1.0)
+    obs_target_only = np.array([[2.20, 0.0], [2.22, 0.05], [2.18, -0.05]], dtype=np.float32)
+    st, vx, vy, om, zone, _ = fc.compute_follow_command("tracking", t_far, obs_target_only, dt=0.1)
+    assert st == "following" and vx > 0.0 and zone == "clear"
+
+    # 3. Non-target obstacle directly in front at 0.45m -> blocked, vx=0
+    obs_chair = np.array([[0.45, 0.0], [0.46, 0.05]], dtype=np.float32)
+    st, vx, vy, om, zone, _ = fc.compute_follow_command("tracking", t_far, obs_chair, dt=0.1)
+    assert st == "blocked" and vx == 0.0 and zone == "blocked"
+
+    # 4. Human off to the left (> 35 deg) -> turn in place (vx=0, omega>0)
+    fc._last_cmd = (0.0, 0.0, 0.0)
+    t_left = TrackedTarget((40, 100, 160, 440), 640, 480, 0.9, distance_m=2.0, bearing_rad=math.radians(42.0), distance_source="lidar_fusion", last_seen_ts=1.0)
+    st, vx, vy, om, zone, _ = fc.compute_follow_command("tracking", t_left, np.zeros((0, 2), dtype=np.float32), dt=0.1)
+    assert vx == 0.0 and om > 0.0
+
+    # 5. Human too close (0.80m) with allow_backup=False -> holds position (vx=0)
+    fc._last_cmd = (0.0, 0.0, 0.0)
+    t_close = TrackedTarget((220, 50, 420, 470), 640, 480, 0.9, distance_m=0.80, bearing_rad=0.0, distance_source="lidar_fusion", last_seen_ts=1.0)
+    st, vx, vy, om, zone, _ = fc.compute_follow_command("tracking", t_close, np.zeros((0, 2), dtype=np.float32), dt=0.1)
+    assert st == "holding" and vx == 0.0
+
+
+def test_follow_me_voice_and_flask_api():
+    from flask import Flask
+    from follow.follow_controller import FollowMeController
+    from follow.routes import create_follow_blueprint
+    from voice.voice_manager import OnboardVoiceManager
+
+    class DummyCam:
+        def fetch_frame(self, max_age=0.08):
+            return None
+
+    class DummyDetector:
+        backend = "dummy"
+        error = None
+        def init(self):
+            return True
+        def detect_jpeg(self, b):
+            return None, []
+
+    robot = MockRobotController()
+    fc = FollowMeController(robot=robot, camera=DummyCam(), detector=DummyDetector(), target_distance_m=1.20)
+    vm = OnboardVoiceManager(robot=robot, follow_controller=fc, enabled=True, wake_word_enabled=True)
+
+    # Voice command "robot follow me" starts FollowMeController
+    r_start = vm.handle_text("robot follow me")
+    assert r_start["ok"] is True
+    assert fc.is_running() is True
+
+    # Priority 0 "stop" immediately stops FollowMeController
+    r_stop = vm.handle_text("stop")
+    assert r_stop["ok"] is True
+    assert fc.is_running() is False
+
+    # Flask REST routes
+    app = Flask(__name__)
+    app.register_blueprint(create_follow_blueprint(lambda: fc))
+    client = app.test_client()
+
+    assert client.get("/api/follow/status").status_code == 200
+    r_cfg = client.post("/api/follow/config", json={"target_distance_m": 1.35, "allow_backup": False})
+    assert r_cfg.status_code == 200
+    assert r_cfg.get_json()["status"]["config"]["target_distance_m"] == 1.35
+
+    r_api_start = client.post("/api/follow/start", json={"target_distance_m": 1.2})
+    assert r_api_start.status_code == 200 and r_api_start.get_json()["ok"] is True
+    assert fc.is_running() is True
+
+    r_api_stop = client.post("/api/follow/stop")
+    assert r_api_stop.status_code == 200 and fc.is_running() is False

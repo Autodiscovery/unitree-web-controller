@@ -16,6 +16,7 @@ from typing import Callable, Optional, Tuple
 LED_IDLE = (0, 60, 120)       # Dim cyan-blue
 LED_LISTENING = (0, 140, 255) # Bright blue
 LED_EXECUTING = (0, 220, 80)  # Green
+LED_FOLLOWING = (0, 220, 200) # Teal/cyan (Follow Me active)
 LED_PAUSED = (255, 180, 0)    # Yellow/amber
 LED_STOPPED = (255, 30, 30)   # Red
 

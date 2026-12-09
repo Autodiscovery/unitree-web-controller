@@ -97,6 +97,7 @@ Voice recognition runs completely offline on PC2 using **Silero VAD** + **sherpa
 ```bash
 cd ~/Unitree-temperature-monitor
 ./scripts/download_voice_models.sh
+./scripts/download_follow_models.sh   # Offline YOLOv8n ONNX person detector for "Follow Me"
 ```
 
 Verify that both `models/voice/silero_vad.onnx` and `models/voice/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/` exist.

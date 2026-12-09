@@ -317,7 +317,26 @@
                 <div class="uvc-list" id="uvcWakeSamplesList" style="max-height:95px;"></div>
             </div>
             <div class="uvc-card">
-                <h4>13 Supported Commands (Click to Test on Robot)</h4>
+                <h4>
+                    Follow Me (Closest Human)
+                    <span class="uvc-badge blue" id="uvcFollowBadge" style="float:right;">IDLE</span>
+                </h4>
+                <div style="font-size:11.5px;color:#cbd5e1" id="uvcFollowMeta">Idle · Say "robot, follow me" or click Start (target 1.20 m)</div>
+                <div class="uvc-row">
+                    <button class="uvc-act success" id="uvcFollowStartBtn" style="flex:1;">Start Follow Me</button>
+                    <button class="uvc-act danger" id="uvcFollowStopBtn" style="flex:1;">Stop Follow</button>
+                    <a class="uvc-act" href="/api/camera/stream?overlay=follow" target="_blank" style="text-decoration:none;" title="Open live camera feed with Follow Me detection overlay">Overlay</a>
+                </div>
+                <div class="uvc-row">
+                    <label class="uvc-check" style="flex:1;">
+                        Target <input type="range" id="uvcFollowDistSlider" min="0.8" max="2.5" step="0.1" value="1.2" style="width:95px;" />
+                        <span id="uvcFollowDistVal">1.2m</span>
+                    </label>
+                    <label class="uvc-check"><input type="checkbox" id="uvcFollowBackup" /> Allow Backup</label>
+                </div>
+            </div>
+            <div class="uvc-card">
+                <h4>Supported Commands (Click to Test on Robot)</h4>
                 <div class="uvc-chips" id="uvcVoiceChips"></div>
                 <div class="uvc-row">
                     <input class="uvc-input" id="uvcVoiceTestInput" placeholder="Test spoken phrase (e.g. move forward 2 steps)" />
@@ -361,7 +380,7 @@
         popup.classList.toggle("visible", show);
         btn.classList.toggle("active", show);
         if (show && popup === navPopup) { refreshNavStatus(); refreshCloud(); }
-        if (show && popup === voicePopup) { refreshVoiceStatus(); }
+        if (show && popup === voicePopup) { refreshVoiceStatus(); refreshFollowStatus(); }
     }
     navBtn.addEventListener("click", () => togglePopup(navPopup, navBtn));
     voiceBtn.addEventListener("click", () => togglePopup(voicePopup, voiceBtn));
@@ -999,7 +1018,7 @@
 
     // ---------------- Voice UI ----------------
     const SAMPLE_VOICE_COMMANDS = [
-        "stop", "move forward 2 steps", "move back", "turn left", "turn right",
+        "stop", "follow me", "stop following", "move forward 2 steps", "move back", "turn left", "turn right",
         "start mission", "pause mission", "continue mission",
         "place waypoint", "go to waypoint 1", "say hello", "get up", "lie down"
     ];
@@ -1109,6 +1128,7 @@
         await postJson("/api/voice/test_command", { text });
         input.value = "";
         await refreshVoiceStatus();
+        await refreshFollowStatus();
         await refreshNavStatus();
     });
     document.getElementById("uvcVoiceTestInput").addEventListener("keydown", (e) => {
@@ -1183,6 +1203,76 @@
         e.target.value = "";
     });
 
+    // ---------------- Follow Me UI ----------------
+    function renderFollowUI(st) {
+        if (!st) return;
+        const badge = document.getElementById("uvcFollowBadge");
+        const meta = document.getElementById("uvcFollowMeta");
+        if (!badge || !meta) return;
+        const s = (st.state || "idle").toUpperCase();
+        badge.textContent = s;
+        badge.className = "uvc-badge " + (
+            s === "FOLLOWING" || s === "HOLDING" ? "green" :
+            s === "BLOCKED" || s === "LOST_PAUSED" ? "red" :
+            s === "ACQUIRING" || s === "SEARCHING" ? "amber" : "blue"
+        );
+
+        const cfg = st.config || {};
+        const goal = Number(cfg.target_distance_m || 1.2).toFixed(2);
+        const slider = document.getElementById("uvcFollowDistSlider");
+        const valEl = document.getElementById("uvcFollowDistVal");
+        if (slider && document.activeElement !== slider && cfg.target_distance_m) {
+            slider.value = cfg.target_distance_m;
+            if (valEl) valEl.textContent = `${Number(cfg.target_distance_m).toFixed(1)}m`;
+        }
+        const bkEl = document.getElementById("uvcFollowBackup");
+        if (bkEl && typeof cfg.allow_backup === "boolean") bkEl.checked = cfg.allow_backup;
+
+        if (!st.active) {
+            meta.textContent = st.error
+                ? `Idle (${st.error})`
+                : `Idle · Say "robot, follow me" or click Start (target ${goal} m)`;
+        } else if (st.target) {
+            const t = st.target;
+            meta.textContent =
+                `Target: ${Number(t.distance_m).toFixed(2)}m (${t.bearing_deg >= 0 ? "+" : ""}${t.bearing_deg}°) · ` +
+                `${st.humans_in_view || 0} human(s) · ${t.distance_source} · ${st.detector_fps || 0} FPS · obs=${st.obstacle_zone}`;
+        } else {
+            meta.textContent = `State: ${s} · ${st.humans_in_view || 0} human(s) in FoV · ${st.detector_fps || 0} FPS`;
+        }
+    }
+
+    async function refreshFollowStatus() {
+        try {
+            const res = await fetch("/api/follow/status");
+            if (res.ok) renderFollowUI(await res.json());
+        } catch (_) {}
+    }
+
+    document.getElementById("uvcFollowStartBtn").addEventListener("click", async () => {
+        const d = parseFloat(document.getElementById("uvcFollowDistSlider").value || "1.2");
+        const r = await postJson("/api/follow/start", { target_distance_m: d });
+        if (r && r.status) renderFollowUI(r.status);
+        if (r && !r.ok && r.message) {
+            document.getElementById("uvcFollowMeta").textContent = `Cannot start: ${r.message}`;
+        }
+    });
+    document.getElementById("uvcFollowStopBtn").addEventListener("click", async () => {
+        const r = await postJson("/api/follow/stop", {});
+        if (r && r.status) renderFollowUI(r.status);
+    });
+    document.getElementById("uvcFollowDistSlider").addEventListener("input", (e) => {
+        document.getElementById("uvcFollowDistVal").textContent = `${parseFloat(e.target.value).toFixed(1)}m`;
+    });
+    document.getElementById("uvcFollowDistSlider").addEventListener("change", async (e) => {
+        const r = await postJson("/api/follow/config", { target_distance_m: parseFloat(e.target.value) });
+        if (r && r.status) renderFollowUI(r.status);
+    });
+    document.getElementById("uvcFollowBackup").addEventListener("change", async (e) => {
+        const r = await postJson("/api/follow/config", { allow_backup: e.target.checked });
+        if (r && r.status) renderFollowUI(r.status);
+    });
+
     // ---------------- Dynamic Robot Profile & SocketIO Hooks ----------------
     fetch("/api/robot/profile")
         .then((r) => r.json())
@@ -1199,11 +1289,13 @@
     if (typeof window.socket !== "undefined" && window.socket && window.socket.on) {
         window.socket.on("nav_state", (st) => { navData.mission = st; renderNavUI(); });
         window.socket.on("voice_status", (st) => renderVoiceUI(st));
+        window.socket.on("follow_status", (st) => renderFollowUI(st));
     }
     refreshNavStatus();
     refreshVoiceStatus();
+    refreshFollowStatus();
     setInterval(() => {
         if (navPopup.classList.contains("visible")) { refreshNavStatus(); refreshCloud(); }
-        if (voicePopup.classList.contains("visible")) { refreshVoiceStatus(); }
+        if (voicePopup.classList.contains("visible")) { refreshVoiceStatus(); refreshFollowStatus(); }
     }, 500);
 })();

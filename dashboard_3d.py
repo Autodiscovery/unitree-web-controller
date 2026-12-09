@@ -31,6 +31,7 @@ from nav import (
     create_controller_blueprint,
 )
 from voice import OnboardVoiceManager
+from follow import FollowMeController, create_follow_blueprint
 
 # Robot runtime state
 ROBOT_PROFILE = None
@@ -69,6 +70,7 @@ slam_backend = None
 obstacle_avoider = None
 mission_runner = None
 voice_manager = None
+follow_controller = None
 
 
 def _get_ext_context():
@@ -79,10 +81,12 @@ def _get_ext_context():
         "slam_backend": slam_backend,
         "mission_runner": mission_runner,
         "voice_manager": voice_manager,
+        "follow_controller": follow_controller,
     }
 
 
 app.register_blueprint(create_controller_blueprint(_get_ext_context))
+app.register_blueprint(create_follow_blueprint(lambda: follow_controller))
 
 
 def load_robot_config(robot_type):
@@ -306,8 +310,14 @@ def camera_stream():
         fps = float(request.args.get('fps', 15))
     except (TypeError, ValueError):
         fps = 15.0
+    overlay = (request.args.get('overlay') or '').strip().lower()
+    processor = (
+        (lambda frame: follow_controller.annotate_jpeg(frame) if follow_controller is not None else frame)
+        if overlay == 'follow'
+        else None
+    )
     return Response(
-        camera_manager.stream_generator(target_fps=fps),
+        camera_manager.stream_generator(target_fps=fps, frame_processor=processor),
         mimetype='multipart/x-mixed-replace; boundary=frame',
         headers={
             'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
@@ -335,6 +345,8 @@ def camera_snapshot():
     frame = camera_manager.fetch_frame(max_age=0.05)
     if frame is None:
         return jsonify({'error': camera_manager.get_info().get('error') or 'Camera frame unavailable'}), 503
+    if (request.args.get('overlay') or '').strip().lower() == 'follow' and follow_controller is not None:
+        frame = follow_controller.annotate_jpeg(frame)
     headers = {'Cache-Control': 'no-store'}
     if request.args.get('download'):
         headers['Content-Disposition'] = f'attachment; filename="g1_camera_{int(time.time())}.jpg"'
@@ -380,11 +392,17 @@ def remote_sticks_http():
     if remote_controller is None:
         return jsonify({'ok': False, 'error': 'Remote control unavailable'}), 400
     body = request.get_json(silent=True) or {}
+    lx = float(body.get('lx', 0.0))
+    ly = float(body.get('ly', 0.0))
+    rx = float(body.get('rx', 0.0))
+    ry = float(body.get('ry', 0.0))
+    if (abs(lx) > 0.05 or abs(ly) > 0.05 or abs(rx) > 0.05 or abs(ry) > 0.05) and follow_controller is not None and follow_controller.is_running():
+        follow_controller.stop(reason='manual_rc_override')
     remote_controller.set_sticks(
-        body.get('lx', 0.0),
-        body.get('ly', 0.0),
-        body.get('rx', 0.0),
-        body.get('ry', 0.0),
+        lx,
+        ly,
+        rx,
+        ry,
         transport=body.get('transport', 'rc'),
     )
     return jsonify({'ok': True})
@@ -394,6 +412,8 @@ def remote_sticks_http():
 def remote_estop():
     if remote_controller is None:
         return jsonify({'ok': False, 'error': 'Remote control unavailable'}), 400
+    if follow_controller is not None:
+        follow_controller.stop(reason='estop')
     if mission_runner is not None:
         mission_runner.stop_mission()
     if voice_manager is not None:
@@ -414,11 +434,17 @@ def mode_dev():
 def handle_rc_sticks(data):
     if remote_controller is None or not isinstance(data, dict):
         return
+    lx = float(data.get('lx', 0.0))
+    ly = float(data.get('ly', 0.0))
+    rx = float(data.get('rx', 0.0))
+    ry = float(data.get('ry', 0.0))
+    if (abs(lx) > 0.05 or abs(ly) > 0.05 or abs(rx) > 0.05 or abs(ry) > 0.05) and follow_controller is not None and follow_controller.is_running():
+        follow_controller.stop(reason='manual_rc_override')
     remote_controller.set_sticks(
-        data.get('lx', 0.0),
-        data.get('ly', 0.0),
-        data.get('rx', 0.0),
-        data.get('ry', 0.0),
+        lx,
+        ly,
+        rx,
+        ry,
         transport=data.get('transport', 'rc'),
     )
 
@@ -440,6 +466,8 @@ def handle_socketio_connect():
         socketio.emit('nav_state', mission_runner.get_status())
     if voice_manager is not None:
         socketio.emit('voice_status', voice_manager.get_status())
+    if follow_controller is not None:
+        socketio.emit('follow_status', follow_controller.get_status())
 
 
 def run_flask_app():
@@ -448,7 +476,7 @@ def run_flask_app():
 
 def main():
     global UPDATE_INTERVAL, xr_teleop_manager, remote_controller
-    global map_store, lidar_bridge, slam_backend, obstacle_avoider, mission_runner, voice_manager
+    global map_store, lidar_bridge, slam_backend, obstacle_avoider, mission_runner, voice_manager, follow_controller
 
     parser = argparse.ArgumentParser(description='Unitree Humanoid Web Controller (G1 / H2 / H2-X / R1 / H1)')
     parser.add_argument(
@@ -519,10 +547,23 @@ def main():
             mission_runner.start()
             print(f"{ROBOT_TYPE} Waypoint Navigation & SLAM stack ready (maps dir: {map_store.base_dir})")
 
+        follow_controller = FollowMeController(
+            robot=remote_controller,
+            camera=camera_manager,
+            lidar=lidar_bridge,
+            avoider=obstacle_avoider,
+            mission_runner=mission_runner,
+            target_distance_m=1.20,
+            on_status_change=lambda st: socketio.emit('follow_status', st),
+            on_event=lambda kind, msg: voice_manager.feedback.speak(msg) if voice_manager else None,
+        )
+        print(f"{ROBOT_TYPE} Follow Me controller ready (target standoff: 1.20 m)")
+
         if not args.no_voice:
             voice_manager = OnboardVoiceManager(
                 robot=remote_controller,
                 mission_runner=mission_runner,
+                follow_controller=follow_controller,
                 obstacle_check=obstacle_avoider.sector_clear if obstacle_avoider else None,
                 interface=iface,
                 enabled=True,
@@ -546,6 +587,8 @@ def main():
     except KeyboardInterrupt:
         print("\nShutting down dashboard...")
     finally:
+        if follow_controller is not None:
+            follow_controller.stop(reason='shutdown')
         if voice_manager is not None:
             voice_manager.stop()
         if mission_runner is not None:

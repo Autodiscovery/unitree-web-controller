@@ -271,9 +271,13 @@ def create_controller_blueprint(get_context):
 
     @bp.route("/api/nav/mission/run", methods=["POST"])
     def api_nav_mission_run():
-        runner = get_context().get("mission_runner")
+        ctx = get_context()
+        runner = ctx.get("mission_runner")
         if runner is None:
             return jsonify({"ok": False, "error": "Navigation unavailable"}), 400
+        fc = ctx.get("follow_controller")
+        if fc is not None and fc.is_running():
+            fc.stop(reason="nav_mission")
         body = request.get_json(silent=True) or {}
         ok, msg = runner.run_mission(
             mission_ref=body.get("mission_id") or body.get("mission"),
@@ -291,9 +295,13 @@ def create_controller_blueprint(get_context):
 
     @bp.route("/api/nav/mission/continue", methods=["POST"])
     def api_nav_mission_continue():
-        runner = get_context().get("mission_runner")
+        ctx = get_context()
+        runner = ctx.get("mission_runner")
         if runner is None:
             return jsonify({"ok": False, "error": "Navigation unavailable"}), 400
+        fc = ctx.get("follow_controller")
+        if fc is not None and fc.is_running():
+            fc.stop(reason="nav_mission")
         ok, msg = runner.continue_mission()
         return jsonify({"ok": ok, "message": msg, "status": runner.get_status()}), (200 if ok else 400)
 
@@ -307,9 +315,13 @@ def create_controller_blueprint(get_context):
 
     @bp.route("/api/nav/goto_waypoint", methods=["POST"])
     def api_nav_goto_waypoint():
-        runner = get_context().get("mission_runner")
+        ctx = get_context()
+        runner = ctx.get("mission_runner")
         if runner is None:
             return jsonify({"ok": False, "error": "Navigation unavailable"}), 400
+        fc = ctx.get("follow_controller")
+        if fc is not None and fc.is_running():
+            fc.stop(reason="nav_goto_waypoint")
         body = request.get_json(silent=True) or {}
         wp_ref = body.get("waypoint") or body.get("wp_id") or body.get("index")
         if wp_ref is None:

@@ -89,6 +89,10 @@ VOICE_HOTWORDS = [
     "stand up :2.5",
     "lie down :2.5",
     "confirm lie down :2.5",
+    "follow me :3.0",
+    "start following :2.6",
+    "come with me :2.5",
+    "stop following :2.8",
     "one :1.5",
     "two :1.5",
     "three :1.5",
@@ -203,6 +207,16 @@ def parse_voice_command(raw_text: str, extra_wake_words=()) -> Optional[VoiceInt
     if not cmd:
         return None
 
+    # --- 14b. STOP FOLLOWING (specific stop before generic stop) ---
+    if re.search(r"\b(stop\s+follow(?:ing)?|unfollow|stay\s+here)\b", cmd):
+        return VoiceIntent(
+            action="stop_follow",
+            params={},
+            raw_text=raw_text,
+            normalized_text=cmd,
+            priority=0,
+        )
+
     # --- 1. STOP (highest priority, always matched first) ---
     if re.search(r"\b(emergency\s+stop|stop|halt|freeze)\b", cmd):
         return VoiceIntent(
@@ -211,6 +225,15 @@ def parse_voice_command(raw_text: str, extra_wake_words=()) -> Optional[VoiceInt
             raw_text=raw_text,
             normalized_text=cmd,
             priority=0,
+        )
+
+    # --- 14a. FOLLOW ME ---
+    if re.search(r"\b(follow\s+me|start\s+following|come\s+with\s+me|follow\s+behind\s+me)\b", cmd):
+        return VoiceIntent(
+            action="follow_me",
+            params={},
+            raw_text=raw_text,
+            normalized_text=cmd,
         )
 
     # --- Confirmation for safety-gated commands (e.g. "confirm lie down") ---
