@@ -4,11 +4,14 @@ import os
 import secrets
 import logging
 import argparse
-from threading import Lock
-from flask import Flask, render_template, jsonify, send_from_directory
+from threading import Lock, Thread
+from flask import Flask, Response, render_template, jsonify, request, send_from_directory
 from flask_socketio import SocketIO
 
 from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelFactoryInitialize
+from g1_camera_manager import G1CameraManager
+from g1_remote_control import G1RemoteController
+from xr_teleop_manager import XRTeleopManager
 
 # Robot type will be set at runtime
 ROBOT_TYPE = None
@@ -37,6 +40,11 @@ motor_data = {
     'timestamp': 0
 }
 data_lock = Lock()
+UPDATE_INTERVAL = 0.05  # Default 20 Hz UI update rate (G1 rt/lowstate runs at ~1000 Hz)
+_subscriber_ref = None
+xr_teleop_manager = None
+camera_manager = G1CameraManager()
+remote_controller = None
 
 
 def load_robot_config(robot_type):
@@ -86,9 +94,9 @@ def load_robot_config(robot_type):
 
 
 def low_state_callback(msg):
-    """Callback function to process received LowState data and update dashboard."""
+    """Process received LowState data and update dashboard."""
     global motor_data
-    
+
     if hasattr(msg, 'motor_state') and len(msg.motor_state) > 0:
         temps = []
         positions = []
@@ -156,17 +164,31 @@ def low_state_callback(msg):
             
             temps.append(motor_info)
         
+        payload = {
+            'temperatures': temps,
+            'positions': positions,
+            'timestamp': time.time()
+        }
         with data_lock:
-            motor_data['temperatures'] = temps
-            motor_data['positions'] = positions
-            motor_data['timestamp'] = time.time()
-        
+            motor_data = payload
+
         # Emit data to all connected clients
-        socketio.emit('motor_update', motor_data)
+        socketio.emit('motor_update', payload)
+
+
+def _poll_lowstate(subscriber):
+    """Poll latest LowState at UPDATE_INTERVAL to avoid deserializing 1000 Hz DDS callbacks in Python."""
+    while True:
+        msg = subscriber.Read()
+        if msg is not None:
+            low_state_callback(msg)
+        if UPDATE_INTERVAL > 0:
+            time.sleep(UPDATE_INTERVAL)
 
 
 def init_robot_subscriber(network_interface=None):
     """Initialize the robot data subscriber."""
+    global _subscriber_ref
     print("Initializing robot connection...")
     print(f"Network interface: {network_interface}")
     
@@ -185,8 +207,11 @@ def init_robot_subscriber(network_interface=None):
     print("Creating subscriber for topic: rt/lowstate")
     lowstate_subscriber = ChannelSubscriber("rt/lowstate", LowState_)
     
-    print("Initializing subscriber callback...")
-    lowstate_subscriber.Init(low_state_callback, 10)
+    print("Initializing subscriber polling thread...")
+    lowstate_subscriber.Init()
+    _subscriber_ref = lowstate_subscriber
+    poll_thread = Thread(target=_poll_lowstate, args=(lowstate_subscriber,), daemon=True)
+    poll_thread.start()
     
     print("Robot subscriber initialized successfully!")
     print("Waiting for messages on rt/lowstate...")
@@ -243,20 +268,200 @@ def serve_js(filename):
     return send_from_directory(js_path, filename)
 
 
+@app.route('/api/xr_teleop/status')
+def xr_teleop_status():
+    """Return current XR Teleoperate status, Quest 3 URL, and recent logs."""
+    if xr_teleop_manager is None:
+        return jsonify({'error': 'XR Teleoperate is only configured for G1'}), 400
+    return jsonify(xr_teleop_manager.get_status())
+
+
+@app.route('/api/xr_teleop/launch', methods=['POST'])
+def xr_teleop_launch():
+    """Launch XR Teleoperate in Sports mode (--motion, G1_29, no hands)."""
+    if xr_teleop_manager is None:
+        return jsonify({'ok': False, 'error': 'XR Teleoperate is only configured for G1'}), 400
+    body = request.get_json(silent=True) or {}
+    input_mode = body.get('input_mode', 'hand')
+    display_mode = body.get('display_mode', 'pass-through')
+    frequency = body.get('frequency', 30.0)
+    result = xr_teleop_manager.launch(
+        input_mode=input_mode,
+        display_mode=display_mode,
+        frequency=frequency,
+    )
+    status_code = 200 if result.get('ok') else 400
+    return jsonify(result), status_code
+
+
+@app.route('/api/xr_teleop/start_tracking', methods=['POST'])
+def xr_teleop_start_tracking():
+    """Send CMD_START ('r') over IPC to start syncing G1 arms with Quest 3."""
+    if xr_teleop_manager is None:
+        return jsonify({'ok': False, 'error': 'XR Teleoperate is only configured for G1'}), 400
+    result = xr_teleop_manager.start_tracking()
+    status_code = 200 if result.get('ok') else 400
+    return jsonify(result), status_code
+
+
+@app.route('/api/xr_teleop/stop', methods=['POST'])
+def xr_teleop_stop():
+    """Gracefully stop XR Teleoperate (homes arms and releases arm_sdk weight)."""
+    if xr_teleop_manager is None:
+        return jsonify({'ok': False, 'error': 'XR Teleoperate is only configured for G1'}), 400
+    result = xr_teleop_manager.stop()
+    status_code = 200 if result.get('ok') else 400
+    return jsonify(result), status_code
+
+
+@app.route('/api/camera/stream')
+def camera_stream():
+    """Live MJPEG color stream from G1 head camera (RealSense D435i or VideoClient)."""
+    try:
+        fps = float(request.args.get('fps', 15))
+    except (TypeError, ValueError):
+        fps = 15.0
+    return Response(
+        camera_manager.stream_generator(target_fps=fps),
+        mimetype='multipart/x-mixed-replace; boundary=frame',
+        headers={
+            'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma': 'no-cache',
+            'X-Accel-Buffering': 'no',
+        },
+    )
+
+
+@app.route('/api/camera/depth/stream')
+def camera_depth_stream():
+    """Live MJPEG colorized depth stream from RealSense D435i (via g1-platform)."""
+    return Response(
+        camera_manager.depth_stream_generator(),
+        mimetype='multipart/x-mixed-replace; boundary=frame',
+        headers={
+            'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma': 'no-cache',
+            'X-Accel-Buffering': 'no',
+        },
+    )
+
+
+@app.route('/api/camera/snapshot')
+def camera_snapshot():
+    """Single JPEG frame from G1 head camera."""
+    frame = camera_manager.fetch_frame(max_age=0.05)
+    if frame is None:
+        return jsonify({'error': camera_manager.get_info().get('error') or 'Camera frame unavailable'}), 503
+    headers = {'Cache-Control': 'no-store'}
+    if request.args.get('download'):
+        headers['Content-Disposition'] = f'attachment; filename="g1_camera_{int(time.time())}.jpg"'
+    return Response(frame, mimetype='image/jpeg', headers=headers)
+
+
+@app.route('/api/camera/info')
+def camera_info():
+    """Return G1 head camera status and stream metadata."""
+    return jsonify(camera_manager.get_info())
+
+
+@app.route('/api/remote/status')
+def remote_status():
+    """Return current G1 remote control state, FSM mode, and arm action status."""
+    if remote_controller is None:
+        return jsonify({'error': 'Remote control is only configured for G1'}), 400
+    return jsonify(remote_controller.get_status())
+
+
+@app.route('/api/remote/command', methods=['POST'])
+def remote_command():
+    """Trigger a G1 remote control command via Direct SDK RPC or Virtual RC DDS."""
+    if remote_controller is None:
+        return jsonify({'ok': False, 'error': 'Remote control is only configured for G1'}), 400
+    body = request.get_json(silent=True) or {}
+    cmd_id = body.get('command')
+    transport = body.get('transport', 'sdk')
+    if not cmd_id:
+        return jsonify({'ok': False, 'error': 'Missing command'}), 400
+    result = remote_controller.trigger_command(cmd_id, transport=transport)
+    return jsonify(result), (200 if result.get('ok') else 400)
+
+
+@app.route('/api/remote/cancel', methods=['POST'])
+def remote_cancel():
+    """Cancel any active timed RC key hold."""
+    if remote_controller is None:
+        return jsonify({'ok': False, 'error': 'Remote control unavailable'}), 400
+    remote_controller.cancel_active()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/remote/estop', methods=['POST'])
+def remote_estop():
+    """Emergency soft-stop: stop XR teleop, zero sticks, send L2+B, and call LocoClient.Damp()."""
+    if remote_controller is None:
+        return jsonify({'ok': False, 'error': 'Remote control unavailable'}), 400
+    result = remote_controller.trigger_estop()
+    return jsonify(result)
+
+
+@app.route('/api/mode/dev', methods=['POST'])
+def mode_dev():
+    """Release built-in motion control and enter Development / Low-Level SDK Mode."""
+    if remote_controller is None:
+        return jsonify({'ok': False, 'error': 'Remote control unavailable'}), 400
+    result = remote_controller.enter_dev_mode()
+    return jsonify(result), (200 if result.get('ok') else 400)
+
+
+@socketio.on('rc_sticks')
+def handle_rc_sticks(data):
+    """Receive virtual dual joystick updates from Web UI."""
+    if remote_controller is None or not isinstance(data, dict):
+        return
+    remote_controller.set_sticks(
+        data.get('lx', 0.0),
+        data.get('ly', 0.0),
+        data.get('rx', 0.0),
+        data.get('ry', 0.0),
+        transport=data.get('transport', 'rc'),
+    )
+
+
+@socketio.on('rc_raw')
+def handle_rc_raw(data):
+    """Receive raw RC button hold state from Web UI."""
+    if remote_controller is None or not isinstance(data, dict):
+        return
+    remote_controller.set_raw_keys(data.get('keys', []))
+
+
+@socketio.on('connect')
+def handle_socketio_connect():
+    """Send latest XR Teleoperate and G1 Remote Control status to newly connected clients."""
+    if xr_teleop_manager is not None:
+        socketio.emit('xr_teleop_status', xr_teleop_manager.get_status())
+    if remote_controller is not None:
+        socketio.emit('remote_status', remote_controller.get_status())
+
+
 
 def run_flask_app():
     """Run the Flask application."""
-    socketio.run(app, host=DEFAULT_HOST, port=DEFAULT_PORT, debug=False)
+    socketio.run(app, host=DEFAULT_HOST, port=DEFAULT_PORT, debug=False, allow_unsafe_werkzeug=True)
 
 
 def main():
+    global UPDATE_INTERVAL, xr_teleop_manager, remote_controller
     # Parse command line arguments
     parser = argparse.ArgumentParser(description='Unitree Robot 3D Motor Dashboard')
     parser.add_argument('--robot', '-r', type=str, choices=['g1', 'h1'], required=True,
                         help='Robot type: g1 or h1')
     parser.add_argument('--interface', '-i', type=str, default=None,
                         help='Network interface (e.g., en0, eth0, enp3s0)')
+    parser.add_argument('--rate', type=float, default=20.0,
+                        help='Maximum dashboard update rate in Hz (default: 20.0)')
     args = parser.parse_args()
+    UPDATE_INTERVAL = (1.0 / args.rate) if args.rate > 0 else 0.0
     
     # Load robot configuration
     try:
@@ -267,6 +472,13 @@ def main():
         sys.exit(1)
     
     print(f"Using network interface: {args.interface}")
+
+    if ROBOT_TYPE == 'G1':
+        xr_teleop_manager = XRTeleopManager(
+            network_interface=args.interface or 'eth0',
+            on_status_change=lambda st: socketio.emit('xr_teleop_status', st),
+        )
+        print(f"XR Teleoperate manager ready (Quest 3 URL: {xr_teleop_manager.vuer_url})")
     
     # Initialize robot subscriber
     try:
@@ -274,6 +486,15 @@ def main():
     except Exception as e:
         print(f"Error initializing robot connection: {e}")
         print("Starting dashboard anyway (no live data will be available)")
+
+    if ROBOT_TYPE == 'G1':
+        remote_controller = G1RemoteController(
+            on_status_change=lambda st: socketio.emit('remote_status', st),
+            estop_hook=lambda: xr_teleop_manager.stop() if xr_teleop_manager is not None else None,
+        )
+        remote_controller.init_dds()
+        remote_controller.start()
+        print("G1 Remote Control & Head Camera ready!")
     
     # Start Flask app
     print("\n" + "="*50)

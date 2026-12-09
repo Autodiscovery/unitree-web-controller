@@ -1,0 +1,19 @@
+[Unit]
+Description=Unitree Web Controller & 3D Temperature Monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=unitree
+Group=unitree
+WorkingDirectory=/home/unitree/Unitree-temperature-monitor
+Environment=HOME=/home/unitree
+Environment=PYTHONUNBUFFERED=1
+Environment=UNITREE_INTERFACE=eth0
+ExecStart=/home/unitree/Unitree-temperature-monitor/run_g1.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

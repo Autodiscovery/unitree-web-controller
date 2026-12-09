@@ -172,25 +172,244 @@
             color: rgba(255, 255, 255, 0.8);
         }
 
-        /* Controls Panel */
-        .controls-panel {
+        /* Right Sidebar Container */
+        .right-sidebar {
             position: absolute;
             top: 100px;
             right: 20px;
             z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 285px;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+        }
+
+        /* Controls Panel */
+        .controls-panel {
             background: rgba(255, 255, 255, 0.1);
             backdrop-filter: blur(10px);
             border-radius: 12px;
-            padding: 10px;
+            padding: 12px;
             border: 1px solid rgba(255, 255, 255, 0.2);
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-            width: 250px;
+            width: 100%;
         }
 
         .controls-panel h2 {
-            font-size: 1.1em;
+            font-size: 1.05em;
             margin-bottom: 8px;
             font-weight: 600;
+        }
+
+        /* XR Teleop Panel */
+        .xr-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            width: 100%;
+        }
+
+        .xr-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            gap: 6px;
+        }
+
+        .xr-header h2 {
+            font-size: 1.02em;
+            font-weight: 600;
+        }
+
+        .xr-badge {
+            font-size: 0.72em;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.25);
+            border: 1px solid rgba(148, 163, 184, 0.5);
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .xr-badge.starting,
+        .xr-badge.stopping {
+            background: rgba(251, 191, 36, 0.25);
+            border-color: rgba(251, 191, 36, 0.6);
+            color: #fde68a;
+        }
+
+        .xr-badge.ready {
+            background: rgba(56, 189, 248, 0.25);
+            border-color: rgba(56, 189, 248, 0.6);
+            color: #bae6fd;
+        }
+
+        .xr-badge.tracking {
+            background: rgba(16, 185, 129, 0.28);
+            border-color: rgba(16, 185, 129, 0.75);
+            color: #a7f3d0;
+        }
+
+        .xr-badge.error {
+            background: rgba(239, 68, 68, 0.28);
+            border-color: rgba(239, 68, 68, 0.7);
+            color: #fecaca;
+        }
+
+        .xr-meta {
+            font-size: 0.75em;
+            color: rgba(255, 255, 255, 0.75);
+            margin-bottom: 8px;
+            line-height: 1.35;
+            background: rgba(15, 23, 42, 0.35);
+            padding: 6px 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .xr-field {
+            margin-bottom: 7px;
+        }
+
+        .xr-field label {
+            display: block;
+            font-size: 0.76em;
+            color: rgba(255, 255, 255, 0.75);
+            margin-bottom: 3px;
+        }
+
+        .xr-select {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(15, 23, 42, 0.65);
+            color: #ffffff;
+            font-size: 0.84em;
+            outline: none;
+        }
+
+        .xr-select:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .xr-url-box {
+            margin: 8px 0;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(102, 126, 234, 0.35);
+            font-size: 0.74em;
+        }
+
+        .xr-url-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 3px;
+        }
+
+        .xr-url-text {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.92em;
+            color: #93c5fd;
+            word-break: break-all;
+            user-select: all;
+        }
+
+        .xr-copy-btn {
+            padding: 3px 7px;
+            border-radius: 4px;
+            border: 1px solid rgba(147, 197, 253, 0.5);
+            background: rgba(59, 130, 246, 0.25);
+            color: #fff;
+            font-size: 0.9em;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .xr-copy-btn:hover {
+            background: rgba(59, 130, 246, 0.45);
+        }
+
+        .control-btn.btn-launch {
+            background: rgba(59, 130, 246, 0.42);
+            border-color: rgba(96, 165, 250, 0.75);
+        }
+
+        .control-btn.btn-launch:hover:not(:disabled) {
+            background: rgba(59, 130, 246, 0.65);
+        }
+
+        .control-btn.btn-track {
+            background: rgba(16, 185, 129, 0.42);
+            border-color: rgba(52, 211, 153, 0.75);
+        }
+
+        .control-btn.btn-track:hover:not(:disabled) {
+            background: rgba(16, 185, 129, 0.65);
+        }
+
+        .control-btn.btn-stop {
+            background: rgba(239, 68, 68, 0.42);
+            border-color: rgba(248, 113, 113, 0.75);
+        }
+
+        .control-btn.btn-stop:hover:not(:disabled) {
+            background: rgba(239, 68, 68, 0.68);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .xr-error-msg {
+            display: none;
+            margin-top: 6px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: rgba(239, 68, 68, 0.22);
+            border: 1px solid rgba(239, 68, 68, 0.55);
+            color: #fecaca;
+            font-size: 0.76em;
+            line-height: 1.3;
+        }
+
+        .xr-error-msg.visible {
+            display: block;
+        }
+
+        .xr-logs {
+            margin-top: 8px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            padding: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.68em;
+            line-height: 1.35;
+            color: #cbd5e1;
+            max-height: 110px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            display: none;
+        }
+
+        .xr-logs.visible {
+            display: block;
         }
 
         .control-btn {
@@ -224,7 +443,7 @@
         .motor-info-panel {
             position: absolute;
             bottom: 20px;
-            right: 20px;
+            right: 320px;
             z-index: 100;
             background: rgba(255, 255, 255, 0.1);
             backdrop-filter: blur(10px);
@@ -353,6 +572,768 @@
             font-size: 0.9em;
             color: rgba(255, 255, 255, 0.6);
         }
+
+        /* Header Pills & Action Buttons (merged from H2 branch) */
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hdr-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.8em;
+            font-weight: 600;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #e2e8f0;
+        }
+
+        .hdr-pill.dev {
+            border-color: rgba(16, 185, 129, 0.65);
+            color: #a7f3d0;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .dot.ok { background: #10b981; }
+        .dot.warn { background: #fbbf24; }
+
+        .rc-trigger-btn,
+        .cam-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            font-size: 0.82em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .rc-trigger-btn {
+            background: rgba(129, 140, 248, 0.18);
+            border: 1px solid rgba(129, 140, 248, 0.52);
+            color: #e0e7ff;
+        }
+
+        .rc-trigger-btn:hover {
+            background: rgba(129, 140, 248, 0.34);
+            border-color: rgba(129, 140, 248, 0.85);
+            transform: translateY(-1px);
+        }
+
+        .rc-trigger-btn.active {
+            background: rgba(16, 185, 129, 0.25);
+            border-color: rgba(16, 185, 129, 0.7);
+            color: #a7f3d0;
+        }
+
+        .cam-btn {
+            background: rgba(56, 189, 248, 0.18);
+            border: 1px solid rgba(56, 189, 248, 0.52);
+            color: #e0f2fe;
+        }
+
+        .cam-btn:hover {
+            background: rgba(56, 189, 248, 0.32);
+            border-color: rgba(56, 189, 248, 0.85);
+            transform: translateY(-1px);
+        }
+
+        .cam-btn.active {
+            background: rgba(16, 185, 129, 0.25);
+            border-color: rgba(16, 185, 129, 0.7);
+            color: #a7f3d0;
+        }
+
+        /* Floating Draggable Camera Pop-up */
+        .popup-glass {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(14px);
+            border-radius: 14px;
+            color: #f1f5f9;
+        }
+
+        .camera-popup {
+            position: fixed;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 640px;
+            min-width: 340px;
+            max-width: 94vw;
+            z-index: 300;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            resize: both;
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+        }
+
+        .camera-popup.visible { display: flex; }
+        .camera-popup.large { width: 880px; }
+
+        .camera-popup.fullscreen {
+            top: 14px !important;
+            left: 14px !important;
+            transform: none !important;
+            width: calc(100vw - 28px) !important;
+            height: calc(100vh - 28px) !important;
+            max-width: none;
+            resize: none;
+        }
+
+        .cam-header,
+        .rc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            background: rgba(15, 23, 42, 0.95);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+            cursor: move;
+            user-select: none;
+        }
+
+        .cam-title-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex-wrap: wrap;
+        }
+
+        .cam-title {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            white-space: nowrap;
+        }
+
+        .cam-meta {
+            font-size: 0.72rem;
+            color: #7dd3fc;
+            white-space: nowrap;
+        }
+
+        .cam-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .cam-actions select,
+        .rc-section select {
+            padding: 3px 6px;
+            font-size: 0.73rem;
+            border-radius: 6px;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #f1f5f9;
+            outline: none;
+        }
+
+        .cam-mini-btn {
+            padding: 4px 8px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            border-radius: 6px;
+            background: rgba(51, 65, 85, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .cam-mini-btn:hover {
+            background: rgba(56, 189, 248, 0.3);
+            border-color: rgba(56, 189, 248, 0.6);
+        }
+
+        .cam-mini-btn.active {
+            background: rgba(245, 158, 11, 0.28);
+            border-color: rgba(245, 158, 11, 0.65);
+            color: #fde68a;
+        }
+
+        .cam-body {
+            position: relative;
+            background: #020617;
+            aspect-ratio: 16 / 9;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .camera-popup.fullscreen .cam-body { aspect-ratio: auto; }
+
+        #cameraStreamImg {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            background: #020617;
+        }
+
+        .cam-overlay-msg {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(2, 6, 23, 0.82);
+            color: #cbd5e1;
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 16px;
+        }
+
+        .cam-overlay-msg.hidden { display: none; }
+
+        .cam-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: rgba(15, 23, 42, 0.94);
+            border-top: 1px solid rgba(148, 163, 184, 0.15);
+            font-size: 0.72rem;
+            color: rgba(203, 213, 225, 0.75);
+        }
+
+        /* Floating Draggable G1 Remote Control Pop-up */
+        .remote-popup {
+            position: fixed;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            max-width: 95vw;
+            max-height: calc(100vh - 110px);
+            z-index: 310;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(129, 140, 248, 0.45);
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.7);
+        }
+
+        .remote-popup.visible { display: flex; }
+
+        .rc-estop-btn {
+            padding: 5px 11px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            border: 1px solid #fca5a5;
+            color: #ffffff;
+            font-size: 0.74rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
+            transition: all 0.14s ease;
+        }
+
+        .rc-estop-btn:hover {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            transform: scale(1.03);
+        }
+
+        .rc-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 7px 12px;
+            background: rgba(30, 41, 59, 0.65);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            font-size: 0.73rem;
+            color: #cbd5e1;
+        }
+
+        .rc-progress-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .rc-progress-track {
+            width: 100%;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.2);
+            overflow: hidden;
+            display: none;
+        }
+
+        .rc-progress-track.active { display: block; }
+
+        .rc-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            transition: width 0.1s linear;
+        }
+
+        .rc-tabs {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+            flex-wrap: wrap;
+        }
+
+        .rc-tab {
+            padding: 5px 11px;
+            border-radius: 7px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: rgba(203, 213, 225, 0.75);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .rc-tab:hover {
+            color: #ffffff;
+            background: rgba(148, 163, 184, 0.15);
+        }
+
+        .rc-tab.active {
+            background: rgba(129, 140, 248, 0.25);
+            border-color: rgba(129, 140, 248, 0.6);
+            color: #ffffff;
+        }
+
+        .rc-transport-wrap {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.72rem;
+            color: #94a3b8;
+        }
+
+        .rc-content {
+            padding: 10px 12px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .rc-pane { display: none; flex-direction: column; gap: 10px; }
+        .rc-pane.active { display: flex; }
+
+        .rc-section {
+            background: rgba(30, 41, 59, 0.48);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 10px;
+            padding: 9px 10px;
+        }
+
+        .rc-section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .rc-section-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+
+        .rc-section-hint {
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+
+        .rc-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .rc-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+        .rc-cmd-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 2px;
+            padding: 7px 9px;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            color: #f1f5f9;
+            cursor: pointer;
+            transition: all 0.14s ease;
+            text-align: left;
+            min-height: 44px;
+        }
+
+        .rc-cmd-btn:hover {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: rgba(56, 189, 248, 0.6);
+            transform: translateY(-1px);
+        }
+
+        .rc-cmd-btn:active,
+        .rc-cmd-btn.firing {
+            background: rgba(56, 189, 248, 0.36);
+            border-color: #38bdf8;
+            transform: translateY(0);
+        }
+
+        .rc-cmd-btn.warn {
+            border-color: rgba(245, 158, 11, 0.45);
+            background: rgba(245, 158, 11, 0.14);
+        }
+
+        .rc-cmd-btn.warn:hover {
+            background: rgba(245, 158, 11, 0.26);
+            border-color: rgba(245, 158, 11, 0.8);
+        }
+
+        .rc-cmd-btn.danger {
+            border-color: rgba(239, 68, 68, 0.52);
+            background: rgba(239, 68, 68, 0.18);
+        }
+
+        .rc-cmd-btn.danger:hover {
+            background: rgba(239, 68, 68, 0.34);
+            border-color: rgba(239, 68, 68, 0.88);
+        }
+
+        .rc-cmd-btn.indigo {
+            border-color: rgba(129, 140, 248, 0.48);
+            background: rgba(129, 140, 248, 0.16);
+        }
+
+        .rc-cmd-btn.indigo:hover {
+            background: rgba(129, 140, 248, 0.3);
+            border-color: rgba(129, 140, 248, 0.85);
+        }
+
+        .rc-cmd-btn.armed {
+            border-color: #f59e0b !important;
+            background: rgba(245, 158, 11, 0.35) !important;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+        }
+
+        .rc-cmd-lbl {
+            font-size: 0.77rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .rc-cmd-combo {
+            font-size: 0.67rem;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .rc-tag-short { color: #7dd3fc; }
+        .rc-tag-long { color: #fbbf24; }
+
+        .rc-tips-details {
+            font-size: 0.72rem;
+            color: #cbd5e1;
+            line-height: 1.48;
+        }
+
+        .rc-tips-details summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: #e2e8f0;
+            outline: none;
+        }
+
+        .rc-tips-details ul {
+            margin: 6px 0 0 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        /* Virtual Dual Joysticks */
+        .sticks-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 6px 0;
+        }
+
+        .stick-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stick-pad {
+            position: relative;
+            width: 132px;
+            height: 132px;
+            border-radius: 50%;
+            background: radial-gradient(circle at center, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 75%);
+            border: 1.5px solid rgba(56, 189, 248, 0.4);
+            touch-action: none;
+            cursor: grab;
+        }
+
+        .stick-pad::before,
+        .stick-pad::after {
+            content: '';
+            position: absolute;
+            background: rgba(148, 163, 184, 0.18);
+            pointer-events: none;
+        }
+
+        .stick-pad::before { left: 50%; top: 10px; bottom: 10px; width: 1px; }
+        .stick-pad::after { top: 50%; left: 10px; right: 10px; height: 1px; }
+
+        .stick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 42px;
+            height: 42px;
+            margin-left: -21px;
+            margin-top: -21px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+            border: 2px solid rgba(224, 242, 254, 0.85);
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.5);
+            pointer-events: none;
+        }
+
+        .stick-meta {
+            font-size: 0.71rem;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        .raw-pad-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .raw-key-btn {
+            padding: 5px 9px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border-radius: 6px;
+            background: rgba(30, 41, 59, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            color: #e2e8f0;
+            cursor: pointer;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .raw-key-btn.held,
+        .raw-key-btn.latched {
+            background: rgba(56, 189, 248, 0.36);
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+
+        /* Help Trigger Pill & Floating Documentation Pop-up */
+        .help-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.82em;
+            font-weight: 600;
+            background: rgba(251, 191, 36, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+            color: #fef3c7;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .help-btn:hover {
+            background: rgba(251, 191, 36, 0.3);
+            border-color: rgba(251, 191, 36, 0.85);
+            transform: translateY(-1px);
+        }
+
+        .help-btn.active {
+            background: rgba(16, 185, 129, 0.25);
+            border-color: rgba(16, 185, 129, 0.7);
+            color: #a7f3d0;
+        }
+
+        .help-popup {
+            position: fixed;
+            top: 88px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 680px;
+            max-width: 95vw;
+            max-height: calc(100vh - 110px);
+            z-index: 330;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(251, 191, 36, 0.42);
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+        }
+
+        .help-popup.visible { display: flex; }
+
+        .help-pane {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .help-pane.active { display: flex; }
+
+        .help-section {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 10px;
+            padding: 11px 13px;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: #cbd5e1;
+        }
+
+        .help-section h3 {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 6px;
+        }
+
+        .help-section p {
+            margin-bottom: 6px;
+        }
+
+        .help-section p:last-child {
+            margin-bottom: 0;
+        }
+
+        .help-section ul,
+        .help-section ol {
+            margin: 4px 0 0 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .help-section code {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.9em;
+            color: #93c5fd;
+        }
+
+        .help-callout {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            line-height: 1.45;
+            margin-top: 6px;
+        }
+
+        .help-callout.warn {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: #fde68a;
+        }
+
+        .help-callout.danger {
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #fecaca;
+        }
+
+        .help-callout.info {
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            color: #bae6fd;
+        }
+
+        .help-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.76rem;
+            margin-top: 4px;
+        }
+
+        .help-table th,
+        .help-table td {
+            text-align: left;
+            padding: 5px 7px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+        }
+
+        .help-table th {
+            color: #f1f5f9;
+            font-weight: 600;
+            background: rgba(15, 23, 42, 0.45);
+        }
+
+        .help-kbd {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            color: #f8fafc;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.85em;
+            font-weight: 700;
+        }
     </style>
 </head>
 
@@ -368,11 +1349,533 @@
     <div id="canvas-container"></div>
 
     <!-- Header -->
-    <div class="header">
+    <div class="header" id="mainHeader">
         <h1>🤖 G1 3D Temperature Monitor</h1>
-        <div class="status">
-            <div class="status-indicator" id="statusIndicator"></div>
-            <span id="statusText">Connecting...</span>
+        <div class="header-actions">
+            <div class="hdr-pill" id="headerModePill" title="Live G1 MotionSwitcher & FSM state">
+                <span>Mode:</span>
+                <span class="mono" id="headerModeText">--</span>
+            </div>
+            <button class="rc-trigger-btn" id="remoteToggleBtn" type="button" title="Toggle G1 Remote Control (Shortcut: R)">
+                <span class="dot" id="rcBtnDot" style="background:#818cf8;"></span>
+                <span>Remote Control</span>
+            </button>
+            <button class="cam-btn" id="cameraToggleBtn" type="button" title="Toggle Live G1 Head Camera Feed (Shortcut: C)">
+                <span class="dot" id="camBtnDot" style="background:#38bdf8;"></span>
+                <span>Camera Feed</span>
+            </button>
+            <button class="help-btn" id="helpToggleBtn" type="button" title="Open User Guide & Documentation (Shortcut: H or ?)">
+                <span>?</span>
+                <span>Help</span>
+            </button>
+            <div class="status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span id="statusText">Connecting...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Draggable Help & Documentation Pop-up -->
+    <div class="help-popup popup-glass" id="helpPopup" role="dialog" aria-label="G1 Web UI Help and Documentation">
+        <div class="rc-header" id="helpDragHandle">
+            <div class="cam-title-group">
+                <span class="dot" style="background:#fbbf24;"></span>
+                <span class="cam-title">G1 Web Dashboard — Help &amp; Documentation</span>
+            </div>
+            <div class="cam-actions">
+                <button class="close-btn" id="helpCloseBtn" type="button" title="Close Help (Esc)">×</button>
+            </div>
+        </div>
+
+        <div class="rc-tabs" id="helpTabs">
+            <button class="rc-tab active" type="button" data-help-tab="overview">Overview &amp; 3D</button>
+            <button class="rc-tab" type="button" data-help-tab="remote">G1 Remote Control</button>
+            <button class="rc-tab" type="button" data-help-tab="xr">XR Teleop (Quest 3)</button>
+            <button class="rc-tab" type="button" data-help-tab="camera">Camera &amp; System</button>
+        </div>
+
+        <div class="rc-content">
+            <!-- HELP TAB 1: Overview & 3D Monitor -->
+            <div class="help-pane active" data-help-pane="overview">
+                <div class="help-section">
+                    <h3>🤖 3D Motor Temperature &amp; Live Pose Monitor</h3>
+                    <p>This dashboard renders the full <strong>Unitree G1 29-DOF</strong> URDF model in real time using telemetry from DDS topic <code>rt/lowstate</code> (polled at 20 Hz for low onboard CPU usage).</p>
+                    <ul>
+                        <li><strong>Rotate / Orbit:</strong> Left-click + drag anywhere on the 3D scene.</li>
+                        <li><strong>Pan Camera:</strong> Right-click + drag.</li>
+                        <li><strong>Zoom:</strong> Scroll mouse wheel.</li>
+                        <li><strong>Inspect Motor:</strong> Click any robot link to open the Motor Information panel showing <strong>Motor ID</strong>, <strong>Position</strong> (deg / rad), <strong>Velocity</strong>, <strong>Torque</strong>, <strong>Surface Temp</strong>, <strong>Winding Temp</strong>, and <strong>Average Temp</strong>.</li>
+                        <li><strong>Right Controls Panel:</strong> Toggle <code>Auto Rotate</code>, <code>Show Positions</code> (live URDF joint kinematics), <code>Reset Camera</code>, and <code>Wireframe</code>.</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3>🌡️ Temperature Color Scale</h3>
+                    <table class="help-table">
+                        <thead>
+                            <tr><th>Temperature</th><th>Color</th><th>Meaning</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="mono">30°C</td><td>Blue</td><td>Cold / Idle</td></tr>
+                            <tr><td class="mono">45°C</td><td>Green</td><td>Normal operating range</td></tr>
+                            <tr><td class="mono">60°C</td><td>Yellow</td><td>Warm (monitor under load)</td></tr>
+                            <tr><td class="mono">75°C</td><td>Orange</td><td>Hot</td></tr>
+                            <tr><td class="mono">90°C – 120°C</td><td>Red / Deep Red</td><td>Very Hot / Critical — rest robot</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="help-section">
+                    <h3>⌨️ Keyboard Shortcuts &amp; Pop-up Windows</h3>
+                    <table class="help-table">
+                        <thead>
+                            <tr><th>Shortcut</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><span class="help-kbd">R</span></td><td>Open / Close <strong>G1 Remote Control</strong> pop-up</td></tr>
+                            <tr><td><span class="help-kbd">C</span></td><td>Open / Close <strong>G1 Head Camera Feed</strong> pop-up</td></tr>
+                            <tr><td><span class="help-kbd">H</span> or <span class="help-kbd">?</span></td><td>Open / Close this <strong>Help &amp; Documentation</strong> window</td></tr>
+                            <tr><td><span class="help-kbd">Esc</span></td><td>Close open pop-up windows</td></tr>
+                        </tbody>
+                    </table>
+                    <p style="margin-top:6px;">All pop-ups can be <strong>dragged</strong> by their top title bar; clicking a pop-up brings it to the front.</p>
+                </div>
+            </div>
+
+            <!-- HELP TAB 2: G1 Remote Control -->
+            <div class="help-pane" data-help-pane="remote">
+                <div class="help-section">
+                    <h3>🎮 Opening &amp; Using G1 Remote Control</h3>
+                    <p>Click <strong>Remote Control</strong> in the top header (or press <span class="help-kbd">R</span>). The header <code>Mode</code> badge shows the live G1 <code>MotionSwitcher</code> mode and <code>LocoClient</code> FSM ID (e.g., <code>Sports (AI) · Zero Torque (0)</code>).</p>
+                    <div class="help-callout danger">
+                        <strong>Safety / E-STOP DAMP:</strong> Clicking the red <strong>E-STOP DAMP</strong> button immediately stops XR Teleop (if running), zeros virtual sticks, sends <code>L2+B</code> on RC, and calls <code>LocoClient.Damp()</code>. High-risk buttons (<code>Zero Torque</code>, <code>Lie -&gt; Stand Up</code>, <code>Sit Down</code>, <code>Running Mode</code>, <code>Dev Mode</code>) require a <strong>two-click confirmation</strong> within 3 seconds.
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3>⚡ Transport Modes</h3>
+                    <ul>
+                        <li><strong>Direct G1 SDK (Default):</strong> Calls <code>LocoClient</code> and <code>G1ArmActionClient</code> RPCs directly over DDS. Recommended for reliable FSM mode transitions and all 18 built-in arm gestures.</li>
+                        <li><strong>Virtual RC (DDS):</strong> Publishes emulated Unitree R3 wireless gamepad packets on <code>rt/wirelesscontroller</code> at 50 Hz (only while active, with automatic zero-tail frames on release).</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3>🧭 Common G1 Operating Sequences</h3>
+                    <ol>
+                        <li><strong>Stand Up (from Hang / Support):</strong> <code>Damping (L2+B)</code> → <code>Lock Stand (L2+Up, FSM 4)</code> → lower gently onto feet → <code>Regular Mode / Walk (R1+X, FSM 500)</code>.</li>
+                        <li><strong>Stand Up (from Squat):</strong> <code>Damping (L2+B)</code> → <code>Squat &lt;-&gt; Stand (L2+A, FSM 706)</code> → <code>Regular Mode (R1+X, FSM 500)</code>.</li>
+                        <li><strong>Arm Actions Tab:</strong> While standing in Regular Mode, click any gesture (<code>High Wave</code>, <code>Shake Hand</code>, <code>High Five</code>, <code>Hug</code>, <code>Heart</code>, etc.). Click <strong>Release Arm (#99)</strong> to return arms to neutral.</li>
+                        <li><strong>Drive / Pad Tab:</strong> Drag the <strong>Left Stick</strong> to move/strafe and <strong>Right Stick</strong> to turn (adjust max speed with the <code>Scale</code> slider). Releasing the pad or switching windows automatically zeros velocity (0.6s server dead-man watchdog). Use <strong>Raw R3 RC Buttons</strong> to latch modifiers (<code>L1/L2/R1/R2/SELECT</code>) and hold action keys.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- HELP TAB 3: XR Teleop (Meta Quest 3) -->
+            <div class="help-pane" data-help-pane="xr">
+                <div class="help-section">
+                    <h3>🥽 XR Teleoperate in Sports Mode (Meta Quest 3)</h3>
+                    <p>Located in the right sidebar, the <strong>XR Teleop</strong> panel runs <code>unitree_robotics_suite/teleop/teleop_hand_and_arm.py</code> pre-configured safely for this robot:</p>
+                    <ul>
+                        <li><strong>Sports Mode (<code>--motion</code>)</strong> is always enforced — uses <code>rt/arm_sdk</code> so the standing Unitree RL balance/walking controller stays active.</li>
+                        <li><strong>Arms Only (No Hands):</strong> Launched for <code>G1_29</code> with no end-effector (<code>--ee</code> omitted).</li>
+                        <li><strong>Quest 3 LAN:</strong> Configured for Meta Quest 3 on the robot LAN (<code>192.168.123.217</code>) connecting to this robot at <code>192.168.123.164:8012</code>.</li>
+                    </ul>
+                    <div class="help-callout warn">
+                        <strong>Before Launching:</strong> Make sure the G1 is standing stably in <strong>Regular Mode (R1+X, FSM 500)</strong> (not Running Mode) with plenty of clearance around both arms.
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3>📋 Step-by-Step Quest 3 Teleoperation</h3>
+                    <ol>
+                        <li>Select <strong>Input Mode</strong>:
+                            <ul>
+                                <li><code>Hand Tracking</code> — tracks both wrists/arms using Quest 3 bare-hand tracking.</li>
+                                <li><code>Quest Controllers</code> — tracks arms with controllers, plus thumbstick walking (<code>0.3 m/s</code> limit), <code>Right A</code> to stop, and pressing <strong>both thumbsticks</strong> for soft Damping E-stop.</li>
+                            </ul>
+                        </li>
+                        <li>Select <strong>Display Mode</strong>: <code>Pass-Through</code> (recommended — shows the real room through Quest 3 cameras without needing a separate camera server), or <code>Ego</code> / <code>Immersive</code>.</li>
+                        <li>Click <strong>Launch XR Teleop (Sports Mode)</strong> and confirm. Wait for the status badge to turn blue: <code>Ready · Open Quest 3</code>.</li>
+                        <li>On the Meta Quest 3, open <strong>Meta Quest Browser</strong> and go to:<br>
+                            <code>https://192.168.123.164:8012?ws=wss://192.168.123.164:8012</code><br>
+                            Accept the self-signed certificate warning, then tap <strong>Enter VR / AR</strong>.</li>
+                        <li>Click <strong>Start Arm Tracking (r)</strong> in this web UI — status turns green (<code>Tracking Active</code>) and the G1 arms smoothly follow your movements.</li>
+                        <li>When finished, click <strong>Stop &amp; Return Arms Home (q)</strong>. This sends <code>CMD_STOP</code> over IPC so both arms return smoothly to home and ramp the <code>arm_sdk</code> blend weight back to <code>0</code>.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- HELP TAB 4: Camera & System -->
+            <div class="help-pane" data-help-pane="camera">
+                <div class="help-section">
+                    <h3>📷 Live G1 Head Camera Feed</h3>
+                    <p>Click <strong>Camera Feed</strong> in the header (or press <span class="help-kbd">C</span>) to open the floating, resizable live camera window.</p>
+                    <ul>
+                        <li><strong>Color / Depth Switch:</strong> Streams live <strong>1920×1080 Color</strong> or <strong>Colorized Depth</strong> from the onboard Intel RealSense D435i (via the running <code>g1-platform</code> service), and automatically falls back to Unitree <code>VideoClient</code> (<code>videohub</code>) if <code>g1-platform</code> is stopped.</li>
+                        <li><strong>On-Demand Streaming:</strong> Zero camera bandwidth/CPU is consumed while the popup is closed.</li>
+                        <li><strong>Controls:</strong> Choose <code>5 / 10 / 15 / 20 FPS</code>, <code>Pause / Resume</code>, download a full-res JPEG via <code>Snapshot</code>, or toggle <code>Expand</code> / <code>Full</code> screen.</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3>⚙️ Background Service &amp; Network Info</h3>
+                    <p>This web dashboard runs automatically on boot via a lingering user <code>systemd</code> service (<code>unitree-temperature-monitor.service</code>).</p>
+                    <ul>
+                        <li><strong>Dashboard URLs:</strong> <code>http://192.168.123.164:8081</code> (LAN) · <code>http://localhost:8081</code> (local)</li>
+                        <li><strong>Check service status:</strong> <code>systemctl --user status unitree-temperature-monitor.service</code></li>
+                        <li><strong>View live logs:</strong> <code>journalctl --user -u unitree-temperature-monitor.service -f</code></li>
+                        <li><strong>Restart dashboard:</strong> <code>systemctl --user restart unitree-temperature-monitor.service</code></li>
+                    </ul>
+                    <div class="help-callout info">
+                        <strong>Tip:</strong> All JavaScript libraries (Three.js, STLLoader, OrbitControls, Socket.IO) are served locally from the robot, so this entire web UI works 100% offline on the robot's LAN.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cam-footer mono">
+            <span>Unitree G1 29-DOF Web Monitor · Port 8081</span>
+            <span>Drag bar · Press H / ? to toggle · Esc to close</span>
+        </div>
+    </div>
+
+    <!-- Floating Draggable G1 Head Camera Feed Pop-up -->
+    <div class="camera-popup popup-glass" id="cameraPopup" role="dialog" aria-label="G1 Head Camera Feed">
+        <div class="cam-header" id="cameraDragHandle">
+            <div class="cam-title-group">
+                <span class="dot warn" id="camLiveDot"></span>
+                <span class="cam-title">G1 Head Camera</span>
+                <span class="cam-meta mono" id="camMetaText">Connecting...</span>
+            </div>
+            <div class="cam-actions">
+                <select id="camModeSelect" title="Camera view stream">
+                    <option value="color" selected>Color</option>
+                    <option value="depth">Depth</option>
+                </select>
+                <select id="camFpsSelect" title="Stream frame rate">
+                    <option value="5">5 FPS</option>
+                    <option value="10">10 FPS</option>
+                    <option value="15" selected>15 FPS</option>
+                    <option value="20">20 FPS</option>
+                </select>
+                <button class="cam-mini-btn" id="camPauseBtn" type="button" title="Pause / Resume stream">Pause</button>
+                <button class="cam-mini-btn" id="camSnapshotBtn" type="button" title="Download JPEG snapshot">Snapshot</button>
+                <button class="cam-mini-btn" id="camSizeBtn" type="button" title="Expand / Compact window">Expand</button>
+                <button class="cam-mini-btn" id="camFullscreenBtn" type="button" title="Toggle Fullscreen">Full</button>
+                <button class="close-btn" id="camCloseBtn" type="button" title="Close Camera (Esc)">×</button>
+            </div>
+        </div>
+        <div class="cam-body">
+            <img id="cameraStreamImg" alt="G1 Live Head Camera Stream">
+            <div class="cam-overlay-msg" id="camOverlayMsg">
+                <div class="loader" style="width:30px;height:30px;border-width:3px;"></div>
+                <span id="camOverlayText">Connecting to G1 head camera...</span>
+            </div>
+        </div>
+        <div class="cam-footer mono">
+            <span id="camSourceText">Source: Auto (RealSense D435i / VideoClient)</span>
+            <span>Drag bar · Press C to toggle</span>
+        </div>
+    </div>
+
+    <!-- Floating Draggable G1 Remote Control Pop-up -->
+    <div class="remote-popup popup-glass" id="remotePopup" role="dialog" aria-label="Unitree G1 Remote Control">
+        <div class="rc-header" id="remoteDragHandle">
+            <div class="cam-title-group">
+                <span class="dot ok" id="rcLiveDot"></span>
+                <span class="cam-title">G1 Remote Control</span>
+                <span class="cam-meta mono" id="rcModeBadge">--</span>
+            </div>
+            <div class="cam-actions">
+                <button class="rc-estop-btn" id="rcEstopBtn" type="button" title="Immediate Damping: L2+B + LocoClient.Damp() + Stop XR Teleop">E-STOP DAMP</button>
+                <button class="close-btn" id="rcCloseBtn" type="button" title="Close Remote Control (Esc)">×</button>
+            </div>
+        </div>
+
+        <div class="rc-status-bar mono">
+            <div class="rc-progress-wrap">
+                <span id="rcStatusText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Ready — idle (no RC packets sent)</span>
+                <div class="rc-progress-track" id="rcProgressTrack">
+                    <div class="rc-progress-fill" id="rcProgressFill"></div>
+                </div>
+            </div>
+            <button class="cam-mini-btn" id="rcCancelBtn" type="button" style="display:none;">Cancel</button>
+        </div>
+
+        <div class="rc-tabs" id="rcTabs">
+            <button class="rc-tab active" type="button" data-tab="modes">Modes &amp; Motion</button>
+            <button class="rc-tab" type="button" data-tab="actions">Arm Actions</button>
+            <button class="rc-tab" type="button" data-tab="drive">Drive / Pad</button>
+            <div class="rc-transport-wrap">
+                <span>Transport:</span>
+                <select id="rcTransportSelect" title="Direct G1 SDK uses LocoClient/G1ArmActionClient RPC; Virtual RC publishes rt/wirelesscontroller">
+                    <option value="sdk" selected>Direct G1 SDK</option>
+                    <option value="rc">Virtual RC (DDS)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="rc-content">
+            <!-- TAB 1: G1 Modes & Motion Control -->
+            <div class="rc-pane active" data-pane="modes">
+                <div class="rc-section">
+                    <div class="rc-section-head">
+                        <span class="rc-section-title">Mode &amp; Posture (G1)</span>
+                        <span class="rc-section-hint mono">★ Click · Confirm = click twice (3s)</span>
+                    </div>
+                    <div class="rc-grid-2">
+                        <button class="rc-cmd-btn warn" type="button" data-cmd="zero_torque" data-confirm="true">
+                            <span class="rc-cmd-lbl">Zero Torque (FSM 0)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + Y</span><span class="rc-tag-short">★ Confirm</span></span>
+                        </button>
+                        <button class="rc-cmd-btn danger" type="button" data-cmd="damping">
+                            <span class="rc-cmd-lbl">Damping (FSM 1)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + B</span><span class="rc-tag-short">★ Instant</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="locked_standing">
+                            <span class="rc-cmd-lbl">Lock Stand (FSM 4)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + Up</span><span class="rc-tag-short">★ Ready</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="squat_stand">
+                            <span class="rc-cmd-lbl">Squat &lt;-&gt; Stand (FSM 706)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + A</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn warn" type="button" data-cmd="lie_stand" data-confirm="true">
+                            <span class="rc-cmd-lbl">Lie -&gt; Stand Up (FSM 702)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + X</span><span class="rc-tag-short">★ Confirm</span></span>
+                        </button>
+                        <button class="rc-cmd-btn warn" type="button" data-cmd="sit" data-confirm="true">
+                            <span class="rc-cmd-lbl">Sit Down (FSM 3)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + Down</span><span class="rc-tag-short">★ Confirm</span></span>
+                        </button>
+                    </div>
+                    <div class="rc-grid-2" style="margin-top:6px;">
+                        <button class="rc-cmd-btn danger" type="button" data-cmd="damping_protect">
+                            <span class="rc-cmd-lbl">Damping Protect (5s)</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + B (Hold 5s)</span><span class="rc-tag-long">▲ 5s</span></span>
+                        </button>
+                        <button class="rc-cmd-btn warn" type="button" id="rcDevModeBtn" title="Calls MotionSwitcherClient.ReleaseMode() to enter Debug / Development Mode (L2+R2)">
+                            <span class="rc-cmd-lbl" id="rcDevModeLbl">Enter Dev / Debug Mode</span>
+                            <span class="rc-cmd-combo mono"><span>L2 + R2 · ReleaseMode</span><span class="rc-tag-short" id="rcDevModeTag">★ Confirm</span></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="rc-section">
+                    <div class="rc-section-head">
+                        <span class="rc-section-title">Motion Control &amp; Height</span>
+                        <span class="rc-section-hint mono">Sports Mode Locomotion</span>
+                    </div>
+                    <div class="rc-grid-3">
+                        <button class="rc-cmd-btn indigo" type="button" data-cmd="regular_mode">
+                            <span class="rc-cmd-lbl">Regular Mode (Walk)</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + X · FSM 500</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn warn" type="button" data-cmd="running_mode" data-confirm="true">
+                            <span class="rc-cmd-lbl">Running Mode</span>
+                            <span class="rc-cmd-combo mono"><span>R2 + A · FSM 801</span><span class="rc-tag-short">Confirm</span></span>
+                        </button>
+                        <button class="rc-cmd-btn indigo" type="button" data-cmd="waist_3dof">
+                            <span class="rc-cmd-lbl">3-DoF Waist Mode</span>
+                            <span class="rc-cmd-combo mono"><span>R1 + Y (RC)</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="walk_stand_toggle">
+                            <span class="rc-cmd-lbl">Walk / Stand Toggle</span>
+                            <span class="rc-cmd-combo mono"><span>START</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="high_stand">
+                            <span class="rc-cmd-lbl">High Stand</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + Up</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="low_stand">
+                            <span class="rc-cmd-lbl">Low Stand</span>
+                            <span class="rc-cmd-combo mono"><span>L1 + Down</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                    </div>
+                    <div style="margin-top:6px;">
+                        <button class="rc-cmd-btn danger" type="button" data-cmd="stop_move" style="width:100%;">
+                            <span class="rc-cmd-lbl">Stop Movement (Zero Velocity)</span>
+                            <span class="rc-cmd-combo mono"><span>LocoClient.StopMove()</span><span class="rc-tag-short">★ Instant</span></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="rc-section">
+                    <details class="rc-tips-details">
+                        <summary>Unitree G1 Remote Control Quick Reference</summary>
+                        <ul>
+                            <li><b>Standard Startup (Standing):</b> Damping (<code>L2+B</code>) → Lock Stand (<code>L2+Up</code>) → Regular Walk Mode (<code>R1+X</code>, FSM 500).</li>
+                            <li><b>From Squat:</b> Damping (<code>L2+B</code>) → Squat &lt;-&gt; Stand (<code>L2+A</code>, FSM 706) → Regular Mode (<code>R1+X</code>).</li>
+                            <li><b>XR Teleoperate (Sports Mode):</b> Stand the robot in <b>Regular Mode (R1+X)</b> before launching XR Teleop from the right panel.</li>
+                            <li><b>Emergency Stop:</b> Click <b>E-STOP DAMP</b> anytime to zero sticks, stop XR teleop, and trigger Damping (<code>L2+B</code> + <code>LocoClient.Damp()</code>).</li>
+                            <li><b>Direct G1 SDK vs Virtual RC:</b> Direct G1 SDK calls <code>LocoClient</code> / <code>G1ArmActionClient</code> RPCs directly; Virtual RC publishes R3 gamepad packets on <code>rt/wirelesscontroller</code>.</li>
+                        </ul>
+                    </details>
+                </div>
+            </div>
+
+            <!-- TAB 2: G1 Arm Actions & Gestures -->
+            <div class="rc-pane" data-pane="actions">
+                <div class="rc-section">
+                    <div class="rc-section-head">
+                        <span class="rc-section-title">G1 Built-in Arm Actions (Regular Mode)</span>
+                        <span class="rc-section-hint mono">G1ArmActionClient RPC / RC</span>
+                    </div>
+                    <div style="margin-bottom:6px;">
+                        <button class="rc-cmd-btn danger" type="button" data-cmd="release_arm" style="width:100%;">
+                            <span class="rc-cmd-lbl">Release Arm / Stop Current Gesture</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #99 · 2× Down</span><span class="rc-tag-short">★ STOP</span></span>
+                        </button>
+                    </div>
+                    <div class="rc-grid-3">
+                        <button class="rc-cmd-btn" type="button" data-cmd="wave_above_head">
+                            <span class="rc-cmd-lbl">High Wave</span>
+                            <span class="rc-cmd-combo mono"><span>SEL + Y · #26</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="face_wave">
+                            <span class="rc-cmd-lbl">Face Wave</span>
+                            <span class="rc-cmd-combo mono"><span>2× Y · #25</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="turn_back_wave">
+                            <span class="rc-cmd-lbl">Turn &amp; Wave</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #1</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="shake_hand">
+                            <span class="rc-cmd-lbl">Shake Hand</span>
+                            <span class="rc-cmd-combo mono"><span>SEL + A · #27</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="high_five">
+                            <span class="rc-cmd-lbl">High Five</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #18</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="hug">
+                            <span class="rc-cmd-lbl">Hug</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #19</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="clap">
+                            <span class="rc-cmd-lbl">Clap</span>
+                            <span class="rc-cmd-combo mono"><span>2× A · #17</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="heart">
+                            <span class="rc-cmd-lbl">Two-Hand Heart</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #20</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="right_heart">
+                            <span class="rc-cmd-lbl">Right Heart</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #21</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="hands_up">
+                            <span class="rc-cmd-lbl">Both Hands Up</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #15</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="right_hand_up">
+                            <span class="rc-cmd-lbl">Right Hand Up</span>
+                            <span class="rc-cmd-combo mono"><span>2× B · #23</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="reject">
+                            <span class="rc-cmd-lbl">Reject</span>
+                            <span class="rc-cmd-combo mono"><span>SEL + X · #22</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="two_hand_kiss">
+                            <span class="rc-cmd-lbl">Two-Hand Kiss</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #11</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="left_kiss">
+                            <span class="rc-cmd-lbl">Left Kiss</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #12</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="right_kiss">
+                            <span class="rc-cmd-lbl">Right Kiss</span>
+                            <span class="rc-cmd-combo mono"><span>2× X · #13</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="x_ray">
+                            <span class="rc-cmd-lbl">Ultraman Ray</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #24</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="right_hand_on_heart">
+                            <span class="rc-cmd-lbl">Hand on Heart</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #33</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                        <button class="rc-cmd-btn" type="button" data-cmd="forward_push">
+                            <span class="rc-cmd-lbl">Forward Push</span>
+                            <span class="rc-cmd-combo mono"><span>Arm #36</span><span class="rc-tag-short">★</span></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Virtual Dual Joysticks & Raw RC Pad -->
+            <div class="rc-pane" data-pane="drive">
+                <div class="rc-section">
+                    <div class="rc-section-head">
+                        <span class="rc-section-title">Virtual Dual Joysticks</span>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span class="rc-section-hint mono">Scale: <b id="stickScaleVal">50%</b></span>
+                            <input type="range" id="stickScaleSlider" min="20" max="100" step="5" value="50" style="width:82px;accent-color:#38bdf8;">
+                            <button class="cam-mini-btn" id="zeroSticksBtn" type="button">Zero</button>
+                        </div>
+                    </div>
+                    <div class="sticks-row">
+                        <div class="stick-box">
+                            <div class="stick-pad" id="leftStickPad">
+                                <div class="stick-knob" id="leftStickKnob"></div>
+                            </div>
+                            <div class="stick-meta mono">
+                                <div>Left Stick (Move)</div>
+                                <div id="leftStickReadout">lx: 0.00 · ly: 0.00</div>
+                            </div>
+                        </div>
+                        <div class="stick-box">
+                            <div class="stick-pad" id="rightStickPad">
+                                <div class="stick-knob" id="rightStickKnob"></div>
+                            </div>
+                            <div class="stick-meta mono">
+                                <div>Right Stick (Turn)</div>
+                                <div id="rightStickReadout">rx: 0.00 · ry: 0.00</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rc-section-hint" style="text-align:center;margin-top:4px;">
+                        Drag pads to walk/turn (uses selected Transport). Releases automatically to zero (0.6s server watchdog).
+                    </div>
+                </div>
+
+                <div class="rc-section">
+                    <div class="rc-section-head">
+                        <span class="rc-section-title">Raw R3 RC Buttons</span>
+                        <span class="rc-section-hint">Click modifiers to latch · Hold action keys</span>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                        <div class="raw-pad-grid">
+                            <button class="raw-key-btn" type="button" data-raw-mod="L1">L1 (Latch)</button>
+                            <button class="raw-key-btn" type="button" data-raw-mod="L2">L2 (Latch)</button>
+                            <button class="raw-key-btn" type="button" data-raw-mod="R1">R1 (Latch)</button>
+                            <button class="raw-key-btn" type="button" data-raw-mod="R2">R2 (Latch)</button>
+                            <button class="raw-key-btn" type="button" data-raw-mod="SELECT">SELECT (Latch)</button>
+                            <button class="cam-mini-btn" type="button" id="rawClearBtn" style="margin-left:auto;">Release All</button>
+                        </div>
+                        <div class="raw-pad-grid">
+                            <button class="raw-key-btn" type="button" data-raw-hold="UP">Up</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="DOWN">Down</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="LEFT">Left</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="RIGHT">Right</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="A">A</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="B">B</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="X">X</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="Y">Y</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="START">START</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="F1">F1</button>
+                            <button class="raw-key-btn" type="button" data-raw-hold="F2">F2</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cam-footer mono">
+            <span>G1 SDK: LocoClient · G1ArmActionClient · rt/wirelesscontroller</span>
+            <span>Drag bar · Press R to toggle</span>
         </div>
     </div>
 
@@ -401,13 +1904,60 @@
         </div>
     </div>
 
-    <!-- Controls Panel -->
-    <div class="controls-panel">
-        <h2>🎮 Controls</h2>
-        <button class="control-btn" id="autoRotateBtn">Auto Rotate: OFF</button>
-        <button class="control-btn active" id="showPositionsBtn">Show Positions: ON</button>
-        <button class="control-btn" id="resetViewBtn">Reset Camera</button>
-        <button class="control-btn" id="wireframeBtn">Wireframe: OFF</button>
+    <!-- Right Sidebar: Controls + XR Teleop -->
+    <div class="right-sidebar" id="rightSidebar">
+        <!-- Controls Panel -->
+        <div class="controls-panel">
+            <h2>🎮 Controls</h2>
+            <button class="control-btn" id="autoRotateBtn">Auto Rotate: OFF</button>
+            <button class="control-btn active" id="showPositionsBtn">Show Positions: ON</button>
+            <button class="control-btn" id="resetViewBtn">Reset Camera</button>
+            <button class="control-btn" id="wireframeBtn">Wireframe: OFF</button>
+        </div>
+
+        <!-- XR Teleop (Sports Mode) Panel -->
+        <div class="xr-panel" id="xrTeleopPanel">
+            <div class="xr-header">
+                <h2>🥽 XR Teleop</h2>
+                <span class="xr-badge" id="xrStateBadge">Stopped</span>
+            </div>
+            <div class="xr-meta">
+                <strong>Sports Mode</strong> (<code>--motion</code>) · Standing G1 29-DOF<br>
+                <strong>Arms Only</strong> (no hands installed) · Quest 3: <span id="xrQuestIp">192.168.123.217</span>
+            </div>
+
+            <div class="xr-field">
+                <label for="xrInputMode">Quest 3 Input Mode</label>
+                <select class="xr-select" id="xrInputMode">
+                    <option value="hand" selected>Hand Tracking (arms only)</option>
+                    <option value="controller">Quest Controllers (arms + stick walk)</option>
+                </select>
+            </div>
+
+            <div class="xr-field">
+                <label for="xrDisplayMode">Quest 3 Display Mode</label>
+                <select class="xr-select" id="xrDisplayMode">
+                    <option value="pass-through" selected>Pass-Through (real world, no camera server)</option>
+                    <option value="ego">Ego (small camera PIP + pass-through)</option>
+                    <option value="immersive">Immersive (full robot camera)</option>
+                </select>
+            </div>
+
+            <div class="xr-url-box">
+                <div style="color: rgba(255,255,255,0.75);">Open in Meta Quest 3 Browser:</div>
+                <div class="xr-url-row">
+                    <span class="xr-url-text" id="xrVuerUrl">https://192.168.123.164:8012?ws=wss://192.168.123.164:8012</span>
+                    <button class="xr-copy-btn" id="xrCopyUrlBtn" type="button" title="Copy URL">Copy</button>
+                </div>
+            </div>
+
+            <button class="control-btn btn-launch" id="xrLaunchBtn" type="button">Launch XR Teleop (Sports Mode)</button>
+            <button class="control-btn btn-track" id="xrStartTrackBtn" type="button" disabled>Start Arm Tracking (r)</button>
+            <button class="control-btn btn-stop" id="xrStopBtn" type="button" disabled>Stop &amp; Return Arms Home (q)</button>
+
+            <div class="xr-error-msg" id="xrErrorMsg"></div>
+            <div class="xr-logs" id="xrLogsBox"></div>
+        </div>
     </div>
 
     <!-- Temperature Legend -->
@@ -1124,6 +2674,752 @@
             this.classList.toggle('active', wireframeMode);
         });
 
+        // Prevent UI panels/popups/header clicks from triggering 3D mesh raycasting
+        ['mainHeader', 'rightSidebar', 'cameraPopup', 'remotePopup', 'helpPopup'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('click', e => e.stopPropagation());
+        });
+
+        // --- Popup Z-Index & Drag Helper ---
+        let topPopupZ = 320;
+        function raisePopup(el) {
+            topPopupZ += 1;
+            el.style.zIndex = topPopupZ;
+        }
+
+        function bindPopupDrag(popupEl, handleEl) {
+            let dragging = false;
+            let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+            handleEl.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button, select, input')) return;
+                if (popupEl.classList.contains('fullscreen')) return;
+                dragging = true;
+                raisePopup(popupEl);
+                const rect = popupEl.getBoundingClientRect();
+                popupEl.style.left = rect.left + 'px';
+                popupEl.style.top = rect.top + 'px';
+                popupEl.style.transform = 'none';
+                startX = e.clientX;
+                startY = e.clientY;
+                origLeft = rect.left;
+                origTop = rect.top;
+                handleEl.setPointerCapture(e.pointerId);
+            });
+
+            handleEl.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                const nextLeft = Math.max(8, Math.min(window.innerWidth - 140, origLeft + (e.clientX - startX)));
+                const nextTop = Math.max(8, Math.min(window.innerHeight - 60, origTop + (e.clientY - startY)));
+                popupEl.style.left = nextLeft + 'px';
+                popupEl.style.top = nextTop + 'px';
+            });
+
+            handleEl.addEventListener('pointerup', () => { dragging = false; });
+            handleEl.addEventListener('pointercancel', () => { dragging = false; });
+        }
+
+        // --- Floating G1 Head Camera Pop-up ---
+        const cameraPopup = document.getElementById('cameraPopup');
+        const cameraImg = document.getElementById('cameraStreamImg');
+        const camOverlay = document.getElementById('camOverlayMsg');
+        const camOverlayText = document.getElementById('camOverlayText');
+        const camMetaText = document.getElementById('camMetaText');
+        const camSourceText = document.getElementById('camSourceText');
+        const camLiveDot = document.getElementById('camLiveDot');
+        const camToggleBtn = document.getElementById('cameraToggleBtn');
+        const camBtnDot = document.getElementById('camBtnDot');
+        const camPauseBtn = document.getElementById('camPauseBtn');
+        const camModeSelect = document.getElementById('camModeSelect');
+        const camFpsSelect = document.getElementById('camFpsSelect');
+        const camSizeBtn = document.getElementById('camSizeBtn');
+        const camFullscreenBtn = document.getElementById('camFullscreenBtn');
+
+        let cameraOpen = false;
+        let cameraPaused = false;
+        let cameraInfoTimer = null;
+
+        cameraPopup.addEventListener('pointerdown', () => raisePopup(cameraPopup));
+        bindPopupDrag(cameraPopup, document.getElementById('cameraDragHandle'));
+
+        function startCameraStream() {
+            const mode = camModeSelect.value || 'color';
+            const fps = camFpsSelect.value || '15';
+            camOverlayText.textContent = mode === 'depth'
+                ? 'Connecting to RealSense D435i depth stream...'
+                : 'Connecting to G1 head camera...';
+            camOverlay.classList.remove('hidden');
+            camLiveDot.className = 'dot warn';
+            camMetaText.textContent = 'Connecting...';
+            camFpsSelect.disabled = (mode === 'depth');
+            if (mode === 'depth') {
+                cameraImg.src = `/api/camera/depth/stream?t=${Date.now()}`;
+            } else {
+                cameraImg.src = `/api/camera/stream?fps=${encodeURIComponent(fps)}&t=${Date.now()}`;
+            }
+        }
+
+        function stopCameraStream() {
+            cameraImg.removeAttribute('src');
+            cameraImg.src = '';
+        }
+
+        async function pollCameraInfo() {
+            if (!cameraOpen) return;
+            try {
+                const info = await fetch('/api/camera/info').then(r => r.json());
+                if (info.source) camSourceText.textContent = `Source: ${info.source}`;
+                if (info.error && !cameraPaused) {
+                    camMetaText.textContent = 'Feed error';
+                    camOverlayText.textContent = info.error;
+                    camOverlay.classList.remove('hidden');
+                    camLiveDot.className = 'dot';
+                    return;
+                }
+                if (cameraPaused) {
+                    const dims = info.width && info.height ? `${info.width}×${info.height} · ` : '';
+                    camMetaText.textContent = `${dims}PAUSED`;
+                    camLiveDot.className = 'dot warn';
+                } else if (camModeSelect.value === 'depth') {
+                    camMetaText.textContent = 'Depth MJPEG';
+                    camLiveDot.className = 'dot ok';
+                } else if (info.width && info.height) {
+                    const fpsStr = info.fps ? `${info.fps.toFixed(1)} FPS` : `${camFpsSelect.value} FPS`;
+                    const kbStr = info.size_kb ? ` · ${info.size_kb} KB` : '';
+                    camMetaText.textContent = `${info.width}×${info.height} · ${fpsStr}${kbStr}`;
+                    camLiveDot.className = 'dot ok';
+                }
+            } catch (_) {}
+        }
+
+        function openCameraPopup() {
+            cameraOpen = true;
+            cameraPaused = false;
+            camPauseBtn.textContent = 'Pause';
+            camPauseBtn.classList.remove('active');
+            cameraPopup.classList.add('visible');
+            camToggleBtn.classList.add('active');
+            camBtnDot.style.background = '#10b981';
+            raisePopup(cameraPopup);
+            startCameraStream();
+            pollCameraInfo();
+            if (cameraInfoTimer) clearInterval(cameraInfoTimer);
+            cameraInfoTimer = setInterval(pollCameraInfo, 1500);
+        }
+
+        function closeCameraPopup() {
+            cameraOpen = false;
+            cameraPaused = false;
+            cameraPopup.classList.remove('visible', 'fullscreen');
+            camToggleBtn.classList.remove('active');
+            camBtnDot.style.background = '#38bdf8';
+            stopCameraStream();
+            if (cameraInfoTimer) {
+                clearInterval(cameraInfoTimer);
+                cameraInfoTimer = null;
+            }
+        }
+
+        cameraImg.addEventListener('load', () => {
+            if (cameraOpen && !cameraPaused) {
+                camOverlay.classList.add('hidden');
+                camLiveDot.className = 'dot ok';
+            }
+        });
+
+        cameraImg.addEventListener('error', () => {
+            if (cameraOpen && !cameraPaused) {
+                camOverlayText.textContent = 'Camera stream unavailable (check g1-platform / videohub)';
+                camOverlay.classList.remove('hidden');
+                camLiveDot.className = 'dot';
+            }
+        });
+
+        camToggleBtn.addEventListener('click', () => cameraOpen ? closeCameraPopup() : openCameraPopup());
+        document.getElementById('camCloseBtn').addEventListener('click', closeCameraPopup);
+
+        camPauseBtn.addEventListener('click', () => {
+            if (!cameraOpen) return;
+            cameraPaused = !cameraPaused;
+            if (cameraPaused) {
+                cameraImg.src = `/api/camera/snapshot?t=${Date.now()}`;
+                camPauseBtn.textContent = 'Resume';
+                camPauseBtn.classList.add('active');
+                camLiveDot.className = 'dot warn';
+                camMetaText.textContent = 'PAUSED';
+            } else {
+                camPauseBtn.textContent = 'Pause';
+                camPauseBtn.classList.remove('active');
+                startCameraStream();
+            }
+        });
+
+        camModeSelect.addEventListener('change', () => {
+            if (cameraOpen && !cameraPaused) startCameraStream();
+        });
+        camFpsSelect.addEventListener('change', () => {
+            if (cameraOpen && !cameraPaused && camModeSelect.value === 'color') startCameraStream();
+        });
+
+        document.getElementById('camSnapshotBtn').addEventListener('click', () => {
+            const a = document.createElement('a');
+            a.href = `/api/camera/snapshot?download=1&t=${Date.now()}`;
+            a.download = `g1_camera_${Date.now()}.jpg`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        });
+
+        camSizeBtn.addEventListener('click', () => {
+            cameraPopup.classList.remove('fullscreen');
+            const isLarge = cameraPopup.classList.toggle('large');
+            cameraPopup.style.width = '';
+            cameraPopup.style.height = '';
+            camSizeBtn.textContent = isLarge ? 'Compact' : 'Expand';
+            camFullscreenBtn.classList.remove('active');
+            camFullscreenBtn.textContent = 'Full';
+        });
+
+        camFullscreenBtn.addEventListener('click', () => {
+            const isFs = cameraPopup.classList.toggle('fullscreen');
+            camFullscreenBtn.classList.toggle('active', isFs);
+            camFullscreenBtn.textContent = isFs ? 'Exit Full' : 'Full';
+        });
+
+        // --- Floating G1 Remote Control Pop-up ---
+        const remotePopup = document.getElementById('remotePopup');
+        const remoteToggleBtn = document.getElementById('remoteToggleBtn');
+        const rcBtnDot = document.getElementById('rcBtnDot');
+        const rcModeBadge = document.getElementById('rcModeBadge');
+        const rcStatusText = document.getElementById('rcStatusText');
+        const rcProgressTrack = document.getElementById('rcProgressTrack');
+        const rcProgressFill = document.getElementById('rcProgressFill');
+        const rcCancelBtn = document.getElementById('rcCancelBtn');
+        const rcTransportSelect = document.getElementById('rcTransportSelect');
+        const rcLiveDot = document.getElementById('rcLiveDot');
+        const headerModePill = document.getElementById('headerModePill');
+        const headerModeText = document.getElementById('headerModeText');
+
+        let remoteOpen = false;
+        let armedCmdId = null;
+        let armedTimer = null;
+        let devModeArmed = false;
+        let devModeArmTimer = null;
+        let devModeBusy = false;
+
+        remotePopup.addEventListener('pointerdown', () => raisePopup(remotePopup));
+        bindPopupDrag(remotePopup, document.getElementById('remoteDragHandle'));
+
+        function updateRemoteUI(st) {
+            if (!st || st.error) return;
+            const mm = st.motion_mode || {};
+            const modeStr = (mm.fsm_name && mm.fsm_id !== null && mm.fsm_id !== undefined)
+                ? `${mm.name || 'G1'} · ${mm.fsm_name} (${mm.fsm_id})`
+                : (mm.name || '--');
+            if (rcModeBadge) rcModeBadge.textContent = modeStr;
+            if (headerModeText) headerModeText.textContent = modeStr;
+            if (headerModePill) headerModePill.classList.toggle('dev', Boolean(mm.is_dev_mode));
+            if (rcLiveDot) rcLiveDot.className = st.dds_publisher_ready ? 'dot ok' : 'dot warn';
+
+            const rcDevBtn = document.getElementById('rcDevModeBtn');
+            const rcDevLbl = document.getElementById('rcDevModeLbl');
+            const rcDevTag = document.getElementById('rcDevModeTag');
+            if (rcDevBtn && !devModeBusy && !devModeArmed) {
+                if (mm.is_dev_mode) {
+                    rcDevBtn.disabled = true;
+                    rcDevLbl.textContent = 'Development Mode Active';
+                    rcDevTag.textContent = '✓ Released';
+                } else {
+                    rcDevBtn.disabled = false;
+                    rcDevLbl.textContent = 'Enter Dev / Debug Mode';
+                    rcDevTag.textContent = '★ Confirm';
+                }
+            }
+
+            if (st.active_command) {
+                const ac = st.active_command;
+                rcStatusText.textContent = `Holding ${ac.label} (${ac.combo}) — ${ac.elapsed}s / ${ac.duration}s`;
+                rcProgressTrack.classList.add('active');
+                rcProgressFill.style.width = `${Math.round((ac.progress || 0) * 100)}%`;
+                rcCancelBtn.style.display = 'inline-block';
+            } else {
+                rcProgressTrack.classList.remove('active');
+                rcProgressFill.style.width = '0%';
+                rcCancelBtn.style.display = 'none';
+                if (st.last_command && !armedCmdId && !devModeArmed) {
+                    const lc = st.last_command;
+                    rcStatusText.textContent = `Last: ${lc.label} (${lc.combo}) [${lc.status}]`;
+                }
+            }
+        }
+
+        function openRemotePopup() {
+            remoteOpen = true;
+            remotePopup.classList.add('visible');
+            remoteToggleBtn.classList.add('active');
+            rcBtnDot.style.background = '#10b981';
+            raisePopup(remotePopup);
+            fetch('/api/remote/status').then(r => r.json()).then(updateRemoteUI).catch(() => {});
+        }
+
+        function closeRemotePopup() {
+            remoteOpen = false;
+            remotePopup.classList.remove('visible');
+            remoteToggleBtn.classList.remove('active');
+            rcBtnDot.style.background = '#818cf8';
+            resetVirtualSticks();
+            clearRawKeys();
+        }
+
+        remoteToggleBtn.addEventListener('click', () => remoteOpen ? closeRemotePopup() : openRemotePopup());
+        document.getElementById('rcCloseBtn').addEventListener('click', closeRemotePopup);
+
+        document.getElementById('rcTabs').addEventListener('click', (e) => {
+            const tab = e.target.closest('.rc-tab');
+            if (!tab) return;
+            const target = tab.dataset.tab;
+            document.querySelectorAll('.rc-tab').forEach(b => b.classList.toggle('active', b === tab));
+            document.querySelectorAll('.rc-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === target));
+        });
+
+        async function sendRcCommand(cmdId, btnEl) {
+            const transport = rcTransportSelect ? rcTransportSelect.value : 'sdk';
+            if (btnEl) {
+                btnEl.classList.add('firing');
+                setTimeout(() => btnEl.classList.remove('firing'), 220);
+            }
+            try {
+                const res = await fetch('/api/remote/command', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ command: cmdId, transport }),
+                }).then(r => r.json());
+                if (!res.ok) {
+                    rcStatusText.textContent = `Error: ${res.error || 'Command failed'}`;
+                } else {
+                    rcStatusText.textContent = `Sent ${res.label || cmdId} (${res.combo || res.transport})`;
+                }
+            } catch (err) {
+                rcStatusText.textContent = `Request failed: ${err.message}`;
+            }
+        }
+
+        remotePopup.addEventListener('click', (e) => {
+            const btn = e.target.closest('.rc-cmd-btn[data-cmd]');
+            if (!btn) return;
+            const cmdId = btn.dataset.cmd;
+            const needsConfirm = btn.dataset.confirm === 'true';
+
+            if (needsConfirm) {
+                if (armedCmdId !== cmdId) {
+                    if (armedTimer) clearTimeout(armedTimer);
+                    document.querySelectorAll('.rc-cmd-btn.armed').forEach(b => b.classList.remove('armed'));
+                    armedCmdId = cmdId;
+                    btn.classList.add('armed');
+                    rcStatusText.textContent = `Click "${btn.querySelector('.rc-cmd-lbl').textContent}" again within 3s to confirm!`;
+                    armedTimer = setTimeout(() => {
+                        armedCmdId = null;
+                        btn.classList.remove('armed');
+                    }, 3000);
+                    return;
+                }
+                if (armedTimer) clearTimeout(armedTimer);
+                armedCmdId = null;
+                btn.classList.remove('armed');
+            }
+            sendRcCommand(cmdId, btn);
+        });
+
+        document.getElementById('rcEstopBtn').addEventListener('click', async () => {
+            resetVirtualSticks();
+            clearRawKeys();
+            rcStatusText.textContent = 'E-STOP: Sending Damping (L2+B + Loco.Damp)...';
+            try {
+                await fetch('/api/remote/estop', { method: 'POST' });
+            } catch (err) {
+                rcStatusText.textContent = `E-STOP error: ${err.message}`;
+            }
+        });
+
+        rcCancelBtn.addEventListener('click', async () => {
+            try {
+                await fetch('/api/remote/cancel', { method: 'POST' });
+                rcStatusText.textContent = 'Cancelled active hold.';
+            } catch (_) {}
+        });
+
+        document.getElementById('rcDevModeBtn').addEventListener('click', async function () {
+            if (devModeBusy) return;
+            const lbl = document.getElementById('rcDevModeLbl');
+            const tag = document.getElementById('rcDevModeTag');
+            if (!devModeArmed) {
+                devModeArmed = true;
+                this.classList.add('armed');
+                lbl.textContent = 'Click Again to Enter Dev Mode';
+                tag.textContent = 'Confirm (3s)';
+                rcStatusText.textContent = 'Confirm: Click Dev Mode again within 3s to release motion control!';
+                if (devModeArmTimer) clearTimeout(devModeArmTimer);
+                devModeArmTimer = setTimeout(() => {
+                    devModeArmed = false;
+                    this.classList.remove('armed');
+                    lbl.textContent = 'Enter Dev / Debug Mode';
+                    tag.textContent = '★ Confirm';
+                }, 3000);
+                return;
+            }
+            devModeArmed = false;
+            if (devModeArmTimer) clearTimeout(devModeArmTimer);
+            this.classList.remove('armed');
+            devModeBusy = true;
+            this.disabled = true;
+            lbl.textContent = 'Releasing motion control...';
+            try {
+                const res = await fetch('/api/mode/dev', { method: 'POST' }).then(r => r.json());
+                rcStatusText.textContent = res.ok ? (res.message || 'Entered Development Mode.') : `Error: ${res.error}`;
+            } catch (err) {
+                rcStatusText.textContent = `Dev Mode error: ${err.message}`;
+            } finally {
+                devModeBusy = false;
+                this.disabled = false;
+                fetch('/api/remote/status').then(r => r.json()).then(updateRemoteUI).catch(() => {});
+            }
+        });
+
+        // --- Virtual Dual Joysticks ---
+        const stickState = { lx: 0, ly: 0, rx: 0, ry: 0 };
+        let stickStreamTimer = null;
+        const stickScaleSlider = document.getElementById('stickScaleSlider');
+        const stickScaleVal = document.getElementById('stickScaleVal');
+        stickScaleSlider.addEventListener('input', () => {
+            stickScaleVal.textContent = `${stickScaleSlider.value}%`;
+        });
+
+        function updateStickReadouts() {
+            document.getElementById('leftStickReadout').textContent = `lx: ${stickState.lx.toFixed(2)} · ly: ${stickState.ly.toFixed(2)}`;
+            document.getElementById('rightStickReadout').textContent = `rx: ${stickState.rx.toFixed(2)} · ry: ${stickState.ry.toFixed(2)}`;
+        }
+
+        function emitSticksNow() {
+            socket.emit('rc_sticks', {
+                lx: stickState.lx,
+                ly: stickState.ly,
+                rx: stickState.rx,
+                ry: stickState.ry,
+                transport: rcTransportSelect ? rcTransportSelect.value : 'rc',
+            });
+        }
+
+        function ensureStickStream() {
+            const active = Math.abs(stickState.lx) > 0.005 || Math.abs(stickState.ly) > 0.005 ||
+                           Math.abs(stickState.rx) > 0.005 || Math.abs(stickState.ry) > 0.005;
+            if (active && !stickStreamTimer) {
+                emitSticksNow();
+                stickStreamTimer = setInterval(emitSticksNow, 50);
+            } else if (!active && stickStreamTimer) {
+                clearInterval(stickStreamTimer);
+                stickStreamTimer = null;
+                emitSticksNow();
+            }
+        }
+
+        function resetVirtualSticks() {
+            stickState.lx = 0; stickState.ly = 0; stickState.rx = 0; stickState.ry = 0;
+            const lk = document.getElementById('leftStickKnob');
+            const rk = document.getElementById('rightStickKnob');
+            if (lk) lk.style.transform = 'translate(0px, 0px)';
+            if (rk) rk.style.transform = 'translate(0px, 0px)';
+            updateStickReadouts();
+            if (stickStreamTimer) {
+                clearInterval(stickStreamTimer);
+                stickStreamTimer = null;
+            }
+            emitSticksNow();
+        }
+
+        function bindVirtualStick(padId, knobId, axisX, axisY) {
+            const pad = document.getElementById(padId);
+            const knob = document.getElementById(knobId);
+            let activePtr = null;
+
+            function applyFromEvent(e) {
+                const rect = pad.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                const maxR = rect.width / 2 - 22;
+                let dx = e.clientX - cx;
+                let dy = e.clientY - cy;
+                const dist = Math.hypot(dx, dy);
+                if (dist > maxR && dist > 0) {
+                    dx = (dx / dist) * maxR;
+                    dy = (dy / dist) * maxR;
+                }
+                knob.style.transform = `translate(${dx}px, ${dy}px)`;
+                const scale = parseFloat(stickScaleSlider.value || '50') / 100.0;
+                stickState[axisX] = Math.round((dx / maxR) * scale * 100) / 100;
+                stickState[axisY] = Math.round((-dy / maxR) * scale * 100) / 100;
+                updateStickReadouts();
+                ensureStickStream();
+            }
+
+            function releaseStick() {
+                activePtr = null;
+                knob.style.transform = 'translate(0px, 0px)';
+                stickState[axisX] = 0;
+                stickState[axisY] = 0;
+                updateStickReadouts();
+                ensureStickStream();
+            }
+
+            pad.addEventListener('pointerdown', (e) => {
+                activePtr = e.pointerId;
+                pad.setPointerCapture(e.pointerId);
+                applyFromEvent(e);
+            });
+            pad.addEventListener('pointermove', (e) => {
+                if (activePtr !== e.pointerId) return;
+                applyFromEvent(e);
+            });
+            pad.addEventListener('pointerup', (e) => { if (activePtr === e.pointerId) releaseStick(); });
+            pad.addEventListener('pointercancel', (e) => { if (activePtr === e.pointerId) releaseStick(); });
+        }
+
+        bindVirtualStick('leftStickPad', 'leftStickKnob', 'lx', 'ly');
+        bindVirtualStick('rightStickPad', 'rightStickKnob', 'rx', 'ry');
+        document.getElementById('zeroSticksBtn').addEventListener('click', resetVirtualSticks);
+        window.addEventListener('blur', () => { resetVirtualSticks(); clearRawKeys(); });
+
+        // --- Raw R3 RC Buttons ---
+        const latchedRawMods = new Set();
+        const heldRawKeys = new Set();
+
+        function syncRawKeys() {
+            const combined = Array.from(new Set([...latchedRawMods, ...heldRawKeys]));
+            socket.emit('rc_raw', { keys: combined });
+        }
+
+        function clearRawKeys() {
+            latchedRawMods.clear();
+            heldRawKeys.clear();
+            document.querySelectorAll('.raw-key-btn').forEach(b => b.classList.remove('latched', 'held'));
+            socket.emit('rc_raw', { keys: [] });
+        }
+
+        document.querySelectorAll('.raw-key-btn[data-raw-mod]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const k = btn.dataset.rawMod;
+                if (latchedRawMods.has(k)) {
+                    latchedRawMods.delete(k);
+                    btn.classList.remove('latched');
+                } else {
+                    latchedRawMods.add(k);
+                    btn.classList.add('latched');
+                }
+                syncRawKeys();
+            });
+        });
+
+        document.querySelectorAll('.raw-key-btn[data-raw-hold]').forEach(btn => {
+            const k = btn.dataset.rawHold;
+            btn.addEventListener('pointerdown', (e) => {
+                btn.setPointerCapture(e.pointerId);
+                heldRawKeys.add(k);
+                btn.classList.add('held');
+                syncRawKeys();
+            });
+            const endHold = () => {
+                if (heldRawKeys.delete(k)) {
+                    btn.classList.remove('held');
+                    syncRawKeys();
+                }
+            };
+            btn.addEventListener('pointerup', endHold);
+            btn.addEventListener('pointercancel', endHold);
+        });
+        document.getElementById('rawClearBtn').addEventListener('click', clearRawKeys);
+
+        // --- Floating Help & Documentation Pop-up ---
+        const helpPopup = document.getElementById('helpPopup');
+        const helpToggleBtn = document.getElementById('helpToggleBtn');
+        let helpOpen = false;
+
+        helpPopup.addEventListener('pointerdown', () => raisePopup(helpPopup));
+        bindPopupDrag(helpPopup, document.getElementById('helpDragHandle'));
+
+        function openHelpPopup() {
+            helpOpen = true;
+            helpPopup.classList.add('visible');
+            helpToggleBtn.classList.add('active');
+            raisePopup(helpPopup);
+        }
+
+        function closeHelpPopup() {
+            helpOpen = false;
+            helpPopup.classList.remove('visible');
+            helpToggleBtn.classList.remove('active');
+        }
+
+        helpToggleBtn.addEventListener('click', () => helpOpen ? closeHelpPopup() : openHelpPopup());
+        document.getElementById('helpCloseBtn').addEventListener('click', closeHelpPopup);
+
+        document.getElementById('helpTabs').addEventListener('click', (e) => {
+            const tab = e.target.closest('.rc-tab[data-help-tab]');
+            if (!tab) return;
+            const target = tab.dataset.helpTab;
+            document.querySelectorAll('#helpTabs .rc-tab').forEach(b => b.classList.toggle('active', b === tab));
+            document.querySelectorAll('.help-pane').forEach(p => p.classList.toggle('active', p.dataset.helpPane === target));
+        });
+
+        // Keyboard shortcuts: C = Camera, R = Remote Control, H / ? = Help, Esc = Close popups
+        window.addEventListener('keydown', (e) => {
+            if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const k = e.key.toLowerCase();
+            if (k === 'c') {
+                if (cameraOpen) closeCameraPopup(); else openCameraPopup();
+            } else if (k === 'r') {
+                if (remoteOpen) closeRemotePopup(); else openRemotePopup();
+            } else if (k === 'h' || e.key === '?') {
+                if (helpOpen) closeHelpPopup(); else openHelpPopup();
+            } else if (e.key === 'Escape') {
+                if (helpOpen) closeHelpPopup();
+                if (cameraOpen) closeCameraPopup();
+                if (remoteOpen) closeRemotePopup();
+            }
+        });
+
+        // XR Teleoperate (Sports Mode) Controls
+        let xrCurrentState = null;
+
+        function updateXRTeleopUI(st) {
+            if (!st || st.error) return;
+            xrCurrentState = st;
+
+            const badge = document.getElementById('xrStateBadge');
+            const inputSel = document.getElementById('xrInputMode');
+            const displaySel = document.getElementById('xrDisplayMode');
+            const vuerUrlEl = document.getElementById('xrVuerUrl');
+            const questIpEl = document.getElementById('xrQuestIp');
+            const launchBtn = document.getElementById('xrLaunchBtn');
+            const trackBtn = document.getElementById('xrStartTrackBtn');
+            const stopBtn = document.getElementById('xrStopBtn');
+            const errEl = document.getElementById('xrErrorMsg');
+            const logsEl = document.getElementById('xrLogsBox');
+
+            const stateLabels = {
+                stopped: 'Stopped',
+                starting: 'Starting...',
+                ready: 'Ready · Open Quest 3',
+                tracking: 'Tracking Active',
+                stopping: 'Homing & Stopping...',
+                error: 'Error'
+            };
+
+            const state = st.state || 'stopped';
+            badge.textContent = stateLabels[state] || state;
+            badge.className = 'xr-badge ' + state;
+
+            if (st.vuer_url) vuerUrlEl.textContent = st.vuer_url;
+            if (st.quest_ip) questIpEl.textContent = st.quest_ip;
+
+            const running = Boolean(st.running);
+            inputSel.disabled = running;
+            displaySel.disabled = running;
+            if (running) {
+                if (st.input_mode) inputSel.value = st.input_mode;
+                if (st.display_mode) displaySel.value = st.display_mode;
+            }
+
+            launchBtn.disabled = running;
+            trackBtn.disabled = !(state === 'ready');
+            stopBtn.disabled = !running || state === 'stopping';
+
+            if (st.last_error) {
+                errEl.textContent = st.last_error;
+                errEl.classList.add('visible');
+            } else {
+                errEl.textContent = '';
+                errEl.classList.remove('visible');
+            }
+
+            if (st.logs && st.logs.length > 0) {
+                logsEl.textContent = st.logs.join('\n');
+                logsEl.classList.add('visible');
+                logsEl.scrollTop = logsEl.scrollHeight;
+            }
+        }
+
+        document.getElementById('xrCopyUrlBtn').addEventListener('click', function () {
+            const url = document.getElementById('xrVuerUrl').textContent;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    this.textContent = 'Copied!';
+                    setTimeout(() => { this.textContent = 'Copy'; }, 1500);
+                }).catch(() => {});
+            }
+        });
+
+        document.getElementById('xrLaunchBtn').addEventListener('click', async function () {
+            const inputMode = document.getElementById('xrInputMode').value;
+            const displayMode = document.getElementById('xrDisplayMode').value;
+            const ok = confirm(
+                'Launch XR Teleoperate in Sports Mode (--motion, G1 29-DOF, arms only / no hands)?\n\n' +
+                'Make sure the G1 is standing in Sports mode (R1+X regular mode) with clear space around both arms.'
+            );
+            if (!ok) return;
+
+            this.disabled = true;
+            try {
+                const resp = await fetch('/api/xr_teleop/launch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ input_mode: inputMode, display_mode: displayMode })
+                });
+                const data = await resp.json();
+                if (data.status) updateXRTeleopUI(data.status);
+                if (!data.ok && data.error) {
+                    const errEl = document.getElementById('xrErrorMsg');
+                    errEl.textContent = data.error;
+                    errEl.classList.add('visible');
+                }
+            } catch (e) {
+                const errEl = document.getElementById('xrErrorMsg');
+                errEl.textContent = 'Launch request failed: ' + e;
+                errEl.classList.add('visible');
+                this.disabled = false;
+            }
+        });
+
+        document.getElementById('xrStartTrackBtn').addEventListener('click', async function () {
+            this.disabled = true;
+            try {
+                const resp = await fetch('/api/xr_teleop/start_tracking', { method: 'POST' });
+                const data = await resp.json();
+                if (data.status) updateXRTeleopUI(data.status);
+                if (!data.ok && data.error) {
+                    const errEl = document.getElementById('xrErrorMsg');
+                    errEl.textContent = data.error;
+                    errEl.classList.add('visible');
+                }
+            } catch (e) {
+                const errEl = document.getElementById('xrErrorMsg');
+                errEl.textContent = 'Start tracking request failed: ' + e;
+                errEl.classList.add('visible');
+            }
+        });
+
+        document.getElementById('xrStopBtn').addEventListener('click', async function () {
+            this.disabled = true;
+            try {
+                const resp = await fetch('/api/xr_teleop/stop', { method: 'POST' });
+                const data = await resp.json();
+                if (data.status) updateXRTeleopUI(data.status);
+            } catch (e) {
+                const errEl = document.getElementById('xrErrorMsg');
+                errEl.textContent = 'Stop request failed: ' + e;
+                errEl.classList.add('visible');
+            }
+        });
+
         // Socket.IO events
         socket.on('connect', function () {
             document.getElementById('statusIndicator').classList.add('connected');
@@ -1140,6 +3436,14 @@
             if (data.positions && data.positions.length > 0) {
                 updateMotorPositions(data.positions);
             }
+        });
+
+        socket.on('xr_teleop_status', function (data) {
+            updateXRTeleopUI(data);
+        });
+
+        socket.on('remote_status', function (data) {
+            updateRemoteUI(data);
         });
 
         // Animation loop
@@ -1166,6 +3470,15 @@
                         updateMotorPositions(data.positions);
                     }
                 });
+            // Fetch initial XR Teleop & G1 Remote Control status
+            fetch('/api/xr_teleop/status')
+                .then(response => response.json())
+                .then(st => updateXRTeleopUI(st))
+                .catch(() => {});
+            fetch('/api/remote/status')
+                .then(response => response.json())
+                .then(st => updateRemoteUI(st))
+                .catch(() => {});
         }
 
         init();
