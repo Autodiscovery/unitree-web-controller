@@ -141,11 +141,28 @@ def build_occupancy_grid_from_cloud(
     width = max(40, min(4000, int(math.ceil((max_x - min_x) / resolution))))
     height = max(40, min(4000, int(math.ceil((max_y - min_y) / resolution))))
 
-    # Default free (254) inside mapped bounding box, unknown (205) outside visited hull if desired
+    # Initialize unknown (205); carve floor/ground as free (254) and walls/obstacles as occupied (0)
+    # Inspired by CRUSH ground_filter: separate ground returns from vertical wall/obstacle returns.
     grid = np.full((height, width), 254, dtype=np.uint8)
 
     if len(pts) > 0:
-        obs_mask = (pts[:, 2] >= z_min) & (pts[:, 2] <= z_max)
+        # Adaptive ground elevation estimate (5th percentile of low points)
+        low_pts = pts[pts[:, 2] < (z_min + 0.45)]
+        z_ground = float(np.percentile(low_pts[:, 2], 10)) if len(low_pts) >= 20 else 0.0
+        eff_z_min = max(z_min, z_ground + 0.16)
+        eff_z_max = z_ground + z_max
+
+        # Ground hits mark known navigable floor (254)
+        ground_mask = (pts[:, 2] >= z_ground - 0.15) & (pts[:, 2] < eff_z_min)
+        g_pts = pts[ground_mask]
+        if len(g_pts) > 0:
+            gc = np.floor((g_pts[:, 0] - min_x) / resolution).astype(np.int32)
+            gr = (height - 1) - np.floor((g_pts[:, 1] - min_y) / resolution).astype(np.int32)
+            gv = (gc >= 0) & (gc < width) & (gr >= 0) & (gr < height)
+            grid[gr[gv], gc[gv]] = 254
+
+        # Wall / obstacle hits within humanoid height band mark occupied (0)
+        obs_mask = (pts[:, 2] >= eff_z_min) & (pts[:, 2] <= eff_z_max)
         obs = pts[obs_mask]
         if len(obs) > 0:
             cols = np.floor((obs[:, 0] - min_x) / resolution).astype(np.int32)

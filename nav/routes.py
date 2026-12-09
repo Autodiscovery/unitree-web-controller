@@ -55,6 +55,31 @@ def create_controller_blueprint(get_context):
             "pose": slam.get_robot_pose().to_dict(),
         })
 
+    @bp.route("/api/nav/map_grid.png")
+    def api_nav_map_grid_png():
+        """Serve the active map's 2D occupancy grid as a transparent RGBA PNG for crisp 2D floorplan overlay."""
+        ctx = get_context()
+        slam = ctx.get("slam_backend")
+        if slam is None:
+            return Response(status=204)
+        grid, _ = slam.get_active_map_grid()
+        if grid is None:
+            return Response(status=204)
+        import cv2
+        import numpy as np
+
+        h, w = grid.shape
+        rgba = np.zeros((h, w, 4), dtype=np.uint8)
+        free = grid >= 220
+        occ = grid < 127
+        # Free space: subtle slate tint; Walls/obstacles: crisp cyan-white
+        rgba[free] = [30, 41, 59, 145]
+        rgba[occ] = [248, 250, 252, 235]
+        ok, buf = cv2.imencode(".png", cv2.cvtColor(rgba, cv2.COLOR_RGBA2BGRA))
+        if not ok:
+            return Response(status=500)
+        return Response(buf.tobytes(), mimetype="image/png", headers={"Cache-Control": "no-store"})
+
     # ---------------- Mapping ----------------
     @bp.route("/api/nav/mapping/start", methods=["POST"])
     def api_nav_mapping_start():

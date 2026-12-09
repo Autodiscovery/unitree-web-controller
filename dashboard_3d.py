@@ -499,7 +499,7 @@ def main():
 
         if not args.no_nav:
             map_store = MapStore()
-            lidar_bridge = LidarBridge()
+            lidar_bridge = LidarBridge(interface=iface)
             slam_backend = SlamBackend(remote_controller, map_store, lidar_bridge)
             obstacle_avoider = LocalObstacleAvoider(lidar_bridge, ROBOT_PROFILE.nav_limits)
             mission_runner = MissionRunner(

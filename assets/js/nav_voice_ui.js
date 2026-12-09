@@ -175,9 +175,20 @@
         </div>
         <div class="uvc-nav-body">
             <div class="uvc-canvas-wrap">
-                <canvas id="uvcMapCanvas" width="460" height="480"></canvas>
+                <div style="position:absolute;top:8px;left:8px;right:8px;z-index:5;display:flex;gap:5px;justify-content:space-between;pointer-events:none;">
+                    <div style="display:flex;gap:5px;pointer-events:auto;">
+                        <button class="uvc-act primary" id="uvcView2dBtn" type="button" style="padding:4px 8px;font-size:10.5px;">2D Map</button>
+                        <button class="uvc-act" id="uvcView3dBtn" type="button" style="padding:4px 8px;font-size:10.5px;">3D Cloud (CRUSH)</button>
+                    </div>
+                    <div style="display:flex;gap:5px;pointer-events:auto;">
+                        <button class="uvc-act" id="uvcFitMapBtn" type="button" style="padding:4px 8px;font-size:10.5px;">Fit Map</button>
+                        <button class="uvc-act" id="uvcCenterRobotBtn" type="button" style="padding:4px 8px;font-size:10.5px;">Center Robot</button>
+                    </div>
+                </div>
+                <canvas id="uvcMapCanvas" width="480" height="500"></canvas>
+                <div id="uvcMap3dWrap" style="display:none;width:100%;height:100%;position:relative;"></div>
                 <div class="uvc-canvas-bar">
-                    <span id="uvcCanvasHint">Scroll: Zoom · Drag: Set Pose / Place WP</span>
+                    <span id="uvcCanvasHint">Scroll: Zoom · Right-drag: Pan · Left-drag: Pose / WP</span>
                     <span id="uvcPoseReadout">Pose: (0.00, 0.00, 0°)</span>
                 </div>
             </div>
@@ -381,9 +392,207 @@
         b.addEventListener("click", () => setNavStep(b.dataset.step));
     });
 
-    // ---------------- Canvas Map Renderer & Drag-to-Pose ----------------
+    // ---------------- Canvas 2D Map + CRUSH 3D PointCloud Renderer ----------------
     const canvas = document.getElementById("uvcMapCanvas");
     const ctx = canvas.getContext("2d");
+    const map3dWrap = document.getElementById("uvcMap3dWrap");
+    let viewMode = "2d"; // "2d" | "3d"
+    let gridImg = null;
+    let gridImgMapId = null;
+    let panState = null;
+
+    // CRUSH height-based gradient (deep blue -> cyan -> green -> yellow)
+    function heightColorRGB(z, minZ, maxZ) {
+        const t = Math.max(0, Math.min(1, (z - minZ) / (maxZ - minZ || 1)));
+        let r, g, b;
+        if (t < 0.25) {
+            r = 0.12; g = 0.28 + t * 2.0; b = 0.65 + t * 1.4;
+        } else if (t < 0.5) {
+            const s = (t - 0.25) * 4;
+            r = 0.12 + s * 0.2; g = 0.78 + s * 0.22; b = 1.0 - s * 0.5;
+        } else if (t < 0.75) {
+            const s = (t - 0.5) * 4;
+            r = 0.32 + s * 0.5; g = 1.0; b = 0.5 - s * 0.3;
+        } else {
+            const s = (t - 0.75) * 4;
+            r = 0.82 + s * 0.18; g = 1.0 - s * 0.3; b = 0.2;
+        }
+        return [r, g, b];
+    }
+
+    function heightColorCSS(z, minZ, maxZ) {
+        const [r, g, b] = heightColorRGB(z, minZ, maxZ);
+        return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`;
+    }
+
+    function fitMapBounds() {
+        const pts = (cloudData.points && cloudData.points.length >= 3) ? cloudData.points : (cloudData.live_scan || []);
+        const wps = navData.waypoints || [];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (let i = 0; i + 2 < pts.length; i += 3) {
+            if (pts[i] < minX) minX = pts[i];
+            if (pts[i] > maxX) maxX = pts[i];
+            if (pts[i + 1] < minY) minY = pts[i + 1];
+            if (pts[i + 1] > maxY) maxY = pts[i + 1];
+        }
+        wps.forEach((w) => {
+            if (w.x < minX) minX = w.x; if (w.x > maxX) maxX = w.x;
+            if (w.y < minY) minY = w.y; if (w.y > maxY) maxY = w.y;
+        });
+        if (!isFinite(minX)) {
+            const pose = (navData.slam && navData.slam.pose) || { x: 0, y: 0 };
+            viewCenter = { x: pose.x || 0, y: pose.y || 0 };
+            viewScale = 42;
+        } else {
+            viewCenter = { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5 };
+            const span = Math.max(2.5, maxX - minX + 1.5, maxY - minY + 1.5);
+            viewScale = Math.max(10, Math.min(140, Math.min(canvas.width, canvas.height) / span));
+        }
+        drawMap();
+    }
+
+    function ensureGridImage() {
+        const slam = navData.slam || {};
+        const mid = slam.active_map_id;
+        if (!mid) { gridImg = null; gridImgMapId = null; return; }
+        if (mid === gridImgMapId && gridImg) return;
+        gridImgMapId = mid;
+        const img = new Image();
+        img.onload = () => { gridImg = img; drawMap(); };
+        img.onerror = () => { gridImg = null; };
+        img.src = `/api/nav/map_grid.png?t=${Date.now()}`;
+    }
+
+    // --- CRUSH-inspired 3D Three.js Viewer inside Navigation Panel ---
+    let t3 = null;
+    function ensure3DViewer() {
+        if (t3 || typeof THREE === "undefined") return;
+        const w = map3dWrap.clientWidth || 460;
+        const h = map3dWrap.clientHeight || 480;
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050811);
+        const camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 200);
+        camera.position.set(0, 8, 8);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        map3dWrap.innerHTML = "";
+        map3dWrap.appendChild(renderer.domElement);
+        const controls = (THREE.OrbitControls) ? new THREE.OrbitControls(camera, renderer.domElement) : null;
+        if (controls) { controls.enableDamping = true; controls.dampingFactor = 0.08; }
+        scene.add(new THREE.GridHelper(30, 30, 0x1e293b, 0x0f172a));
+        scene.add(new THREE.AxesHelper(1.5));
+
+        const robotGeo = new THREE.ConeGeometry(0.22, 0.55, 8);
+        robotGeo.rotateZ(-Math.PI / 2);
+        const robotMesh = new THREE.Mesh(robotGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        scene.add(robotMesh);
+
+        const wpGroup = new THREE.Group();
+        scene.add(wpGroup);
+
+        t3 = { scene, camera, renderer, controls, mapMesh: null, scanMesh: null, pathLine: null, robotMesh, wpGroup };
+        function anim3d() {
+            requestAnimationFrame(anim3d);
+            if (viewMode !== "3d" || !navPopup.classList.contains("visible")) return;
+            if (controls) controls.update();
+            renderer.render(scene, camera);
+        }
+        anim3d();
+    }
+
+    function update3DScene() {
+        if (viewMode !== "3d") return;
+        ensure3DViewer();
+        if (!t3) return;
+        const { scene, robotMesh, wpGroup } = t3;
+
+        function makePoints(flat, colorMode, ptSize) {
+            if (!flat || flat.length < 3) return null;
+            const n = Math.floor(flat.length / 3);
+            const pos = new Float32Array(n * 3);
+            const cols = new Float32Array(n * 3);
+            let minZ = Infinity, maxZ = -Infinity;
+            for (let i = 0; i < n; i++) {
+                const z = flat[i * 3 + 2];
+                if (z < minZ) minZ = z;
+                if (z > maxZ) maxZ = z;
+            }
+            for (let i = 0; i < n; i++) {
+                // ROS (x fwd, y left, z up) -> Three.js (x right, y up, z back)
+                pos[i * 3] = flat[i * 3];
+                pos[i * 3 + 1] = flat[i * 3 + 2];
+                pos[i * 3 + 2] = -flat[i * 3 + 1];
+                if (colorMode === "height") {
+                    const [r, g, b] = heightColorRGB(flat[i * 3 + 2], minZ, maxZ);
+                    cols[i * 3] = r; cols[i * 3 + 1] = g; cols[i * 3 + 2] = b;
+                } else {
+                    cols[i * 3] = 0.13; cols[i * 3 + 1] = 0.83; cols[i * 3 + 2] = 0.93;
+                }
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+            return new THREE.Points(geo, new THREE.PointsMaterial({ size: ptSize, vertexColors: true, transparent: true, opacity: 0.9 }));
+        }
+
+        if (t3.mapMesh) { scene.remove(t3.mapMesh); t3.mapMesh.geometry.dispose(); t3.mapMesh.material.dispose(); t3.mapMesh = null; }
+        t3.mapMesh = makePoints(cloudData.points, "height", 0.09);
+        if (t3.mapMesh) scene.add(t3.mapMesh);
+
+        if (t3.scanMesh) { scene.remove(t3.scanMesh); t3.scanMesh.geometry.dispose(); t3.scanMesh.material.dispose(); t3.scanMesh = null; }
+        t3.scanMesh = makePoints(cloudData.live_scan, "cyan", 0.11);
+        if (t3.scanMesh) scene.add(t3.scanMesh);
+
+        // Path line
+        if (t3.pathLine) { scene.remove(t3.pathLine); t3.pathLine.geometry.dispose(); t3.pathLine = null; }
+        const path = (navData.mission && navData.mission.path) || [];
+        if (path.length >= 2) {
+            const pVerts = [];
+            path.forEach((pt) => pVerts.push(new THREE.Vector3(pt[0], 0.15, -pt[1])));
+            const pGeo = new THREE.BufferGeometry().setFromPoints(pVerts);
+            t3.pathLine = new THREE.Line(pGeo, new THREE.LineBasicMaterial({ color: 0x4ade80 }));
+            scene.add(t3.pathLine);
+        }
+
+        // Waypoints
+        while (wpGroup.children.length > 0) wpGroup.remove(wpGroup.children[0]);
+        (navData.waypoints || []).forEach((wp) => {
+            const cyl = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14, 0.14, 0.8, 12),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+            );
+            cyl.position.set(wp.x, 0.4, -wp.y);
+            wpGroup.add(cyl);
+        });
+
+        const pose = (navData.slam && navData.slam.pose) || cloudData.pose || { x: 0, y: 0, yaw: 0 };
+        robotMesh.position.set(pose.x || 0, 0.3, -(pose.y || 0));
+        robotMesh.rotation.y = pose.yaw || 0;
+    }
+
+    document.getElementById("uvcView2dBtn").addEventListener("click", () => {
+        viewMode = "2d";
+        canvas.style.display = "block";
+        map3dWrap.style.display = "none";
+        document.getElementById("uvcView2dBtn").classList.add("primary");
+        document.getElementById("uvcView3dBtn").classList.remove("primary");
+        drawMap();
+    });
+    document.getElementById("uvcView3dBtn").addEventListener("click", () => {
+        viewMode = "3d";
+        canvas.style.display = "none";
+        map3dWrap.style.display = "block";
+        document.getElementById("uvcView3dBtn").classList.add("primary");
+        document.getElementById("uvcView2dBtn").classList.remove("primary");
+        update3DScene();
+    });
+    document.getElementById("uvcFitMapBtn").addEventListener("click", fitMapBounds);
+    document.getElementById("uvcCenterRobotBtn").addEventListener("click", () => {
+        const pose = (navData.slam && navData.slam.pose) || { x: 0, y: 0 };
+        viewCenter = { x: pose.x || 0, y: pose.y || 0 };
+        drawMap();
+    });
 
     function worldToScreen(wx, wy) {
         return {
@@ -398,6 +607,7 @@
         };
     }
 
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.15 : 0.87;
@@ -406,6 +616,10 @@
     });
 
     canvas.addEventListener("mousedown", (e) => {
+        if (e.button === 2 || navTab === "map") {
+            panState = { x: e.clientX, y: e.clientY, cx: viewCenter.x, cy: viewCenter.y };
+            return;
+        }
         if (navTab !== "localize" && navTab !== "mission") return;
         const r = canvas.getBoundingClientRect();
         const sx = (e.clientX - r.left) * (canvas.width / r.width);
@@ -415,6 +629,15 @@
         drawMap();
     });
     canvas.addEventListener("mousemove", (e) => {
+        if (panState) {
+            const r = canvas.getBoundingClientRect();
+            const dx = (e.clientX - panState.x) * (canvas.width / r.width);
+            const dy = (e.clientY - panState.y) * (canvas.height / r.height);
+            viewCenter.x = panState.cx - dx / viewScale;
+            viewCenter.y = panState.cy + dy / viewScale;
+            drawMap();
+            return;
+        }
         if (!dragPose) return;
         const r = canvas.getBoundingClientRect();
         const sx = (e.clientX - r.left) * (canvas.width / r.width);
@@ -425,6 +648,7 @@
         drawMap();
     });
     window.addEventListener("mouseup", async () => {
+        if (panState) { panState = null; return; }
         if (!dragPose) return;
         const d = dragPose;
         dragPose = null;
@@ -466,6 +690,8 @@
     }
 
     function drawMap() {
+        if (viewMode === "3d") { update3DScene(); return; }
+        ensureGridImage();
         ctx.fillStyle = "#050811";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -482,15 +708,33 @@
             ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
         }
 
-        // Saved / mapping point cloud
-        const pts = cloudData.points || [];
-        ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
-        for (let i = 0; i + 2 < pts.length; i += 3) {
-            const p = worldToScreen(pts[i], pts[i + 1]);
-            ctx.fillRect(p.sx, p.sy, 2, 2);
+        // 2D occupancy grid floorplan overlay
+        const mapMeta = (navData.slam && navData.slam.map_meta) || null;
+        if (gridImg && mapMeta && mapMeta.origin && mapMeta.resolution && mapMeta.width && mapMeta.height) {
+            const wMeters = mapMeta.width * mapMeta.resolution;
+            const hMeters = mapMeta.height * mapMeta.resolution;
+            const topLeft = worldToScreen(mapMeta.origin[0], mapMeta.origin[1] + hMeters);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(gridImg, topLeft.sx, topLeft.sy, wMeters * viewScale, hMeters * viewScale);
         }
 
-        // Live LiDAR scan in cyan
+        // Saved / mapping point cloud (CRUSH height-colored gradient)
+        const pts = cloudData.points || [];
+        if (pts.length >= 3) {
+            let minZ = 0.0, maxZ = 2.0;
+            for (let i = 0; i + 2 < pts.length; i += 3) {
+                const z = pts[i + 2];
+                if (z < minZ) minZ = z;
+                if (z > maxZ) maxZ = z;
+            }
+            for (let i = 0; i + 2 < pts.length; i += 3) {
+                const p = worldToScreen(pts[i], pts[i + 1]);
+                ctx.fillStyle = heightColorCSS(pts[i + 2], minZ, maxZ);
+                ctx.fillRect(p.sx, p.sy, 2.2, 2.2);
+            }
+        }
+
+        // Live LiDAR scan in bright cyan
         const scan = cloudData.live_scan || [];
         ctx.fillStyle = "#22d3ee";
         for (let i = 0; i + 2 < scan.length; i += 3) {
@@ -961,5 +1205,5 @@
     setInterval(() => {
         if (navPopup.classList.contains("visible")) { refreshNavStatus(); refreshCloud(); }
         if (voicePopup.classList.contains("visible")) { refreshVoiceStatus(); }
-    }, 1000);
+    }, 500);
 })();

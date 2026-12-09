@@ -243,7 +243,10 @@ class SlamBackend:
         return np.asarray(list(self._voxels.values()), dtype=np.float32).reshape(-1, 3)
 
     def _refine_pose_with_scan(self) -> float:
-        """Fast 2D scan-to-occupancy-grid correlative matching around current pose."""
+        """
+        CRUSH-inspired two-stage coarse-to-fine 2D scan-to-occupancy-grid matcher
+        for drift-free localization against saved walls & obstacles.
+        """
         if self._active_map_grid is None or self._active_map_meta is None:
             return 1.0
         lim = self.robot.profile.nav_limits
@@ -251,43 +254,58 @@ class SlamBackend:
         if len(scan) < 25:
             return 1.0  # No live LiDAR yet; trust user initial pose
 
-        if len(scan) > 400:
-            scan = scan[:: max(1, len(scan) // 400)]
+        if len(scan) > 450:
+            scan = scan[:: max(1, len(scan) // 450)]
 
         grid = self._active_map_grid
         res = float(self._active_map_meta.get("resolution", 0.05))
         ox, oy = float(self._active_map_meta["origin"][0]), float(self._active_map_meta["origin"][1])
         h, w = grid.shape
-        occ = grid < 127
+        # Dilate occupied cells by 1 pixel so smooth wall correlation converges cleanly
+        import cv2
+        occ = cv2.dilate((grid < 127).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
 
         odom = self._current_odom()
         base_pose = self._compute_map_pose(odom)
-        best_score = -1.0
-        best_delta = (0.0, 0.0, 0.0)
 
-        for dyaw in (-0.12, -0.06, 0.0, 0.06, 0.12):
-            yaw = base_pose.yaw + dyaw
-            c, s = math.cos(yaw), math.sin(yaw)
-            rx = c * scan[:, 0] - s * scan[:, 1]
-            ry = s * scan[:, 0] + c * scan[:, 1]
-            for dx in (-0.15, 0.0, 0.15):
-                for dy in (-0.15, 0.0, 0.15):
-                    cols = np.floor((base_pose.x + dx + rx - ox) / res).astype(np.int32)
-                    rows = (h - 1) - np.floor((base_pose.y + dy + ry - oy) / res).astype(np.int32)
-                    valid = (cols >= 0) & (cols < w) & (rows >= 0) & (rows < h)
-                    if not np.any(valid):
-                        continue
-                    hits = np.count_nonzero(occ[rows[valid], cols[valid]])
-                    score = hits / float(len(scan))
-                    if score > best_score:
-                        best_score = score
-                        best_delta = (dx, dy, dyaw)
+        def _search(cx, cy, cyaw, dx_list, dy_list, dyaw_list):
+            b_score = -1.0
+            b_pose = (cx, cy, cyaw)
+            for dyaw in dyaw_list:
+                yaw = cyaw + dyaw
+                c, s = math.cos(yaw), math.sin(yaw)
+                rx = c * scan[:, 0] - s * scan[:, 1]
+                ry = s * scan[:, 0] + c * scan[:, 1]
+                for dx in dx_list:
+                    for dy in dy_list:
+                        cols = np.floor((cx + dx + rx - ox) / res).astype(np.int32)
+                        rows = (h - 1) - np.floor((cy + dy + ry - oy) / res).astype(np.int32)
+                        valid = (cols >= 0) & (cols < w) & (rows >= 0) & (rows < h)
+                        if not np.any(valid):
+                            continue
+                        hits = np.count_nonzero(occ[rows[valid], cols[valid]])
+                        score = hits / float(len(scan))
+                        if score > b_score:
+                            b_score = score
+                            b_pose = (cx + dx, cy + dy, wrap_angle(yaw))
+            return b_score, b_pose
 
-        if best_score > 0.25:
-            dx, dy, dyaw = best_delta
-            new_x = base_pose.x + dx
-            new_y = base_pose.y + dy
-            new_yaw = wrap_angle(base_pose.yaw + dyaw)
+        # Stage 1: Coarse search (±0.30m, ±14°)
+        _, (cx, cy, cyaw) = _search(
+            base_pose.x, base_pose.y, base_pose.yaw,
+            (-0.30, -0.15, 0.0, 0.15, 0.30),
+            (-0.30, -0.15, 0.0, 0.15, 0.30),
+            (-0.24, -0.12, 0.0, 0.12, 0.24),
+        )
+        # Stage 2: Fine search (±0.08m, ±4°)
+        best_score, (new_x, new_y, new_yaw) = _search(
+            cx, cy, cyaw,
+            (-0.08, -0.04, 0.0, 0.04, 0.08),
+            (-0.08, -0.04, 0.0, 0.04, 0.08),
+            (-0.06, -0.03, 0.0, 0.03, 0.06),
+        )
+
+        if best_score > 0.22:
             t_yaw = wrap_angle(new_yaw - odom.yaw)
             c, s = math.cos(t_yaw), math.sin(t_yaw)
             self._tf_yaw = t_yaw
