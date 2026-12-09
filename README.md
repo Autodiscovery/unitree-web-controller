@@ -91,7 +91,7 @@ Unitree-temperature-monitor/
 │   └── unitree-temperature-monitor.service
 ├── tests/
 │   └── test_controller_suite.py  # Automated unit & API test suite
-├── docs/                         # Architecture plans (waypoint navigation & onboard voice)
+├── docs/                         # Architecture & plans (waypoint nav, onboard voice, follow me)
 ├── run_g1.sh                     # Boot launcher (waits for network interface)
 ├── INSTALL.md                    # Full installation guide for a new robot
 └── README.md
