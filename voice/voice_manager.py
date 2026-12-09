@@ -29,6 +29,7 @@ from voice.feedback import (
     OnboardVoiceFeedback,
 )
 from voice.motion_primitives import MotionPrimitives
+from voice.wake_word import CustomWakeWordStore, decode_wav_bytes_to_16k, trim_silence
 
 
 class OnboardVoiceManager:
@@ -67,12 +68,14 @@ class OnboardVoiceManager:
         self._last_intent: Optional[Dict] = None
         self._last_result: Optional[str] = None
 
+        self.wake_store = CustomWakeWordStore()
         self.feedback = OnboardVoiceFeedback(
             use_g1_audio_client=robot.profile.supports_g1_audio_multicast,
             on_tts_start=self._on_tts_start,
         )
         self.asr = OfflineASREngine(
             wake_word_enabled=wake_word_enabled,
+            wake_store=self.wake_store,
             on_transcript=self._on_asr_transcript,
             on_fast_stop=self._on_fast_stop,
             on_wake=self._on_wake,
@@ -148,12 +151,87 @@ class OnboardVoiceManager:
 
     def handle_text(self, raw_text: str) -> Dict:
         """Parse and execute a spoken (or test-injected) command string."""
-        intent = parse_voice_command(raw_text)
+        intent = parse_voice_command(raw_text, extra_wake_words=self.wake_store.get_all_text_phrases())
         if intent is None:
             self._record_event("unmatched", raw_text, False, f"Unrecognized: '{raw_text}'")
             self._emit_status()
             return {"ok": False, "raw_text": raw_text, "error": "Unrecognized voice command"}
         return self.execute_intent(intent)
+
+    # ---------------- Custom "Record Your Own" Wake Word ----------------
+    def set_wake_word(self, phrase: str, acoustic_threshold: Optional[float] = None) -> Dict:
+        try:
+            st = self.wake_store.set_primary_wake_word(phrase, acoustic_threshold=acoustic_threshold)
+            self.asr.reload_hotwords()
+            self._record_event("wake_config", phrase, True, f"Wake word set to '{st['primary_wake_word']}'")
+            self._emit_status()
+            return {"ok": True, "wake_word": st, "status": self.get_status()}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def record_wake_word_on_robot(self, label: Optional[str] = None, duration_sec: float = 3.0) -> Dict:
+        """Record a custom wake word directly from the robot's onboard microphone."""
+        self.feedback.set_led((180, 0, 255))  # Purple = recording custom wake word
+        samples = self.audio_in.record_clip(duration_sec=duration_sec)
+        if len(samples) == 0:
+            self.feedback.set_led(LED_IDLE)
+            return {
+                "ok": False,
+                "error": (
+                    "No live audio received from the robot microphone (G1 multicast "
+                    "239.168.123.161:5555 had 0 packets and no USB mic was detected). "
+                    "Check robot voice mode / plug in a USB mic, or enroll a recording via browser upload."
+                ),
+            }
+        return self._enroll_recorded_samples(samples, label=label, source="robot_mic")
+
+    def enroll_wake_word_wav(self, wav_bytes: bytes, label: Optional[str] = None) -> Dict:
+        """Enroll a WAV audio sample onto the robot's offline wake-word matcher."""
+        try:
+            samples = decode_wav_bytes_to_16k(wav_bytes)
+        except Exception as exc:
+            return {"ok": False, "error": f"Invalid WAV audio: {exc}"}
+        return self._enroll_recorded_samples(samples, label=label, source="enrolled_wav")
+
+    def _enroll_recorded_samples(self, samples, label: Optional[str], source: str) -> Dict:
+        try:
+            trimmed = trim_silence(samples)
+            asr_text = ""
+            if len(trimmed) > 0 and self.asr.get_status().get("ready"):
+                try:
+                    asr_text = self.asr.transcribe_buffer(trimmed)
+                except Exception:
+                    asr_text = ""
+            rec = self.wake_store.enroll_waveform(
+                samples, label=label, asr_transcript=asr_text, set_as_primary=True
+            )
+            self.asr.reload_hotwords()
+            self.feedback.set_led(LED_EXECUTING)
+            self.feedback.speak(f"Wake word {rec['label']} saved")
+            self._record_event(
+                "wake_recorded",
+                rec["label"],
+                True,
+                f"Enrolled '{rec['label']}' ({rec['duration_sec']}s, ASR heard: '{rec['asr_transcript'] or 'n/a'}', {source})",
+            )
+            self._emit_status()
+            return {"ok": True, "sample": rec, "wake_word": self.wake_store.get_status(), "status": self.get_status()}
+        except Exception as exc:
+            self.feedback.set_led(LED_IDLE)
+            return {"ok": False, "error": str(exc)}
+
+    def delete_wake_word_sample(self, sample_id: str) -> Dict:
+        self.wake_store.delete_sample(sample_id)
+        self.asr.reload_hotwords()
+        self._emit_status()
+        return {"ok": True, "wake_word": self.wake_store.get_status(), "status": self.get_status()}
+
+    def reset_wake_word(self) -> Dict:
+        st = self.wake_store.reset_to_default()
+        self.asr.reload_hotwords()
+        self._record_event("wake_reset", "robot", True, "Wake word reset to default 'robot'")
+        self._emit_status()
+        return {"ok": True, "wake_word": st, "status": self.get_status()}
 
     def execute_intent(self, intent: VoiceIntent) -> Dict:
         """Execute a parsed VoiceIntent safely on the robot."""

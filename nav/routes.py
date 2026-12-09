@@ -321,4 +321,50 @@ def create_controller_blueprint(get_context):
         res = vm.handle_text(text)
         return jsonify(res), (200 if res.get("ok") else 400)
 
+    @bp.route("/api/voice/wake_word/set", methods=["POST"])
+    def api_voice_wake_set():
+        vm = get_context().get("voice_manager")
+        if vm is None:
+            return jsonify({"ok": False, "error": "Voice control unavailable"}), 400
+        body = request.get_json(silent=True) or {}
+        phrase = str(body.get("wake_word", "")).strip()
+        thresh = body.get("acoustic_threshold")
+        res = vm.set_wake_word(phrase, acoustic_threshold=thresh)
+        return jsonify(res), (200 if res.get("ok") else 400)
+
+    @bp.route("/api/voice/wake_word/record", methods=["POST"])
+    def api_voice_wake_record():
+        vm = get_context().get("voice_manager")
+        if vm is None:
+            return jsonify({"ok": False, "error": "Voice control unavailable"}), 400
+        body = request.get_json(silent=True) or {}
+        label = body.get("label") or None
+        duration = float(body.get("duration_sec", 3.0))
+        res = vm.record_wake_word_on_robot(label=label, duration_sec=duration)
+        return jsonify(res), (200 if res.get("ok") else 400)
+
+    @bp.route("/api/voice/wake_word/upload", methods=["POST"])
+    def api_voice_wake_upload():
+        vm = get_context().get("voice_manager")
+        if vm is None:
+            return jsonify({"ok": False, "error": "Voice control unavailable"}), 400
+        raw = request.files["file"].read() if "file" in request.files else request.get_data()
+        label = request.form.get("label") or request.args.get("label") or None
+        res = vm.enroll_wake_word_wav(raw, label=label)
+        return jsonify(res), (200 if res.get("ok") else 400)
+
+    @bp.route("/api/voice/wake_word/samples/<sample_id>", methods=["DELETE"])
+    def api_voice_wake_delete(sample_id):
+        vm = get_context().get("voice_manager")
+        if vm is None:
+            return jsonify({"ok": False, "error": "Voice control unavailable"}), 400
+        return jsonify(vm.delete_wake_word_sample(sample_id))
+
+    @bp.route("/api/voice/wake_word/reset", methods=["POST"])
+    def api_voice_wake_reset():
+        vm = get_context().get("voice_manager")
+        if vm is None:
+            return jsonify({"ok": False, "error": "Voice control unavailable"}), 400
+        return jsonify(vm.reset_wake_word())
+
     return bp

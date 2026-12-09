@@ -1544,9 +1544,10 @@
                     <h3>🎙️ Speaking to the Robot (On-Robot Voice)</h3>
                     <p>Voice recognition runs <strong>directly on the robot</strong> — speak clearly toward the robot's head (no browser microphone or internet is required). Open <strong>Voice (Robot)</strong> (<span class="help-kbd">V</span>) to see live transcripts, mute the mic, or change settings.</p>
                     <ul>
-                        <li><strong>Wake Word (Default ON):</strong> Say <strong>"Hey Unitree"</strong> (or <strong>"Robot"</strong>). The robot's head LED turns <strong>Blue</strong> and listens for 8 seconds. Each command extends the listening window. (You can uncheck <em>Wake Word</em> in the Voice panel for hands-free demos in quiet rooms.)</li>
+                        <li><strong>Wake Word (Default: "Robot"):</strong> Say <strong>"Robot"</strong> (or your own custom recorded wake word). The robot's head LED turns <strong>Blue</strong> and listens for 8 seconds. Each command extends the listening window.</li>
+                        <li><strong>Record Your Own Wake Word:</strong> Open <strong>Voice (Robot)</strong> (<span class="help-kbd">V</span>), type a name (optional), and click <strong>Record on Robot Mic (3s)</strong> — speak your custom word clearly toward the robot's head. You can record multiple samples, upload a `.wav`, or click <strong>Reset</strong> to return to <code>"robot"</code>.</li>
                         <li><strong>Always-Ready Emergency Stop:</strong> Saying <strong>"Stop"</strong> works immediately at any time — even without saying the wake word first.</li>
-                        <li><strong>Head LED Colors:</strong> <strong>Blue</strong> = Listening · <strong>Green</strong> = Executing · <strong>Yellow</strong> = Paused / Obstacle · <strong>Red</strong> = Stopped.</li>
+                        <li><strong>Head LED Colors (Voice):</strong> <strong>Blue</strong> = Listening · <strong>Purple</strong> = Recording Wake Word · <strong>Green</strong> = Executing · <strong>Yellow</strong> = Paused / Obstacle · <strong>Red</strong> = Stopped.</li>
                     </ul>
                 </div>
 
@@ -1592,7 +1593,7 @@
                             Click <strong>Stop &amp; Return Arms Home</strong>, wait 3 seconds, then click <strong>Launch XR Teleop</strong> again. On the Quest 3, confirm Wi-Fi is connected to the robot network, reload the browser tab, and tap <strong>Enter VR / AR</strong> again.
                         </li>
                         <li><strong>Voice commands aren't triggering:</strong>
-                            Open <strong>Voice (Robot)</strong> (<span class="help-kbd">V</span>): verify <strong>Mute</strong> is unchecked, check that the mic level bar moves when you speak, and confirm whether <strong>Wake Word</strong> is checked (if ON, say <em>"Hey Unitree"</em> first). Try typing a phrase into the <strong>Test Command</strong> box to verify robot execution separately from the microphone.
+                            Open <strong>Voice (Robot)</strong> (<span class="help-kbd">V</span>): verify <strong>Mute</strong> is unchecked, check that the mic status shows <strong>LIVE</strong> and the level bar moves when you speak (if it says <em>no packets</em>, toggle Voice Mode with <code>R1 + R2 + Y</code> or plug a USB mic into PC2), and confirm your wake word (default <em>"Robot"</em> — or record your own with <strong>Record on Robot Mic</strong>). Try typing a phrase into the <strong>Test Command</strong> box to test execution separately.
                         </li>
                         <li><strong>Head Camera is black or frozen:</strong>
                             Click <strong>Pause</strong> then <strong>Resume</strong>, lower FPS to <code>10 FPS</code>, or close (<span class="help-kbd">C</span>) and reopen the camera pop-up.

@@ -275,10 +275,11 @@
             <div class="uvc-card">
                 <h4>Robot Microphone &amp; ASR (Runs on PC2)</h4>
                 <div style="font-size:11.5px;color:#cbd5e1" id="uvcVoiceMeta">Mic: -- · ASR: --</div>
+                <div id="uvcVoiceMicWarn" style="display:none;font-size:11px;color:#fde68a;background:rgba(180,83,9,0.22);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:5px 7px;"></div>
                 <div class="uvc-meter"><div class="uvc-meter-fill" id="uvcVoiceMeter"></div></div>
                 <div class="uvc-row">
                     <label class="uvc-check"><input type="checkbox" id="uvcVoiceMute" /> Mute</label>
-                    <label class="uvc-check"><input type="checkbox" id="uvcVoiceWake" checked /> Wake Word ("Hey Unitree")</label>
+                    <label class="uvc-check"><input type="checkbox" id="uvcVoiceWake" checked /> Wake Word (<span id="uvcVoiceWakeLabel">robot</span>)</label>
                     <label class="uvc-check"><input type="checkbox" id="uvcVoiceConfirmLie" checked /> Confirm "Lie Down"</label>
                     <label class="uvc-check"><input type="checkbox" id="uvcVoiceAutoWalk" /> Auto-Walk</label>
                 </div>
@@ -287,6 +288,22 @@
                     <label class="uvc-check">Turn <input class="uvc-input" id="uvcVoiceTurn" type="number" step="5" value="90" style="width:58px;flex:none;" />°</label>
                     <button class="uvc-act primary" id="uvcVoiceApplyBtn">Apply</button>
                 </div>
+            </div>
+            <div class="uvc-card">
+                <h4>Custom Wake Word — Record Your Own (Default: "robot")</h4>
+                <div class="uvc-row">
+                    <input class="uvc-input" id="uvcWakeWordInput" placeholder="Wake word (default: robot)" value="robot" />
+                    <button class="uvc-act primary" id="uvcWakeSetBtn">Set</button>
+                    <button class="uvc-act" id="uvcWakeResetBtn" title="Reset wake word back to default 'robot'">Reset</button>
+                </div>
+                <div class="uvc-row">
+                    <button class="uvc-act warn" id="uvcWakeRecordBtn" style="flex:1;">Record on Robot Mic (3s)</button>
+                    <label class="uvc-act" style="cursor:pointer;" title="Upload a 1-3s WAV clip to enroll onto robot">
+                        Enroll .wav <input type="file" id="uvcWakeUploadWav" accept=".wav,audio/wav" style="display:none;" />
+                    </label>
+                </div>
+                <div style="font-size:11px;color:#94a3b8" id="uvcWakeFeedback">Say "robot" to wake the robot, or record your own custom wake word.</div>
+                <div class="uvc-list" id="uvcWakeSamplesList" style="max-height:95px;"></div>
             </div>
             <div class="uvc-card">
                 <h4>13 Supported Commands (Click to Test on Robot)</h4>
@@ -765,9 +782,44 @@
         document.getElementById("uvcVoiceHdrDot").className = dotClass;
 
         document.getElementById("uvcVoiceMeta").textContent =
-            `Mic: ${aud.active_source || "idle"} · ASR: ${asr.ready ? "sherpa-onnx OK" : (asr.error || "loading")} · TTS: ${(st.feedback || {}).tts_backend || "none"}`;
+            `Mic: ${aud.active_source || "idle"} (${aud.audio_live ? "LIVE" : "no packets"}) · ASR: ${asr.ready ? "sherpa-onnx OK" : (asr.error || "loading")} · TTS: ${(st.feedback || {}).tts_backend || "none"}`;
+        const warnEl = document.getElementById("uvcVoiceMicWarn");
+        if (warnEl) {
+            if (!aud.audio_live) {
+                warnEl.style.display = "block";
+                warnEl.textContent = "No live microphone packets detected on G1 multicast (239.168.123.161:5555) or USB mic. Enable robot Voice Mode (R1+R2+Y) or connect a USB mic to PC2.";
+            } else {
+                warnEl.style.display = "none";
+            }
+        }
         const pct = Math.min(100, Math.round((aud.rms_level || 0) * 600));
         document.getElementById("uvcVoiceMeter").style.width = pct + "%";
+
+        const primaryWw = asr.primary_wake_word || "robot";
+        const wwLbl = document.getElementById("uvcVoiceWakeLabel");
+        if (wwLbl) wwLbl.textContent = `"${primaryWw}"`;
+        const wwInp = document.getElementById("uvcWakeWordInput");
+        if (wwInp && document.activeElement !== wwInp) wwInp.value = primaryWw;
+
+        const samples = (asr.wake_word_store && asr.wake_word_store.recorded_samples) || [];
+        const samplesEl = document.getElementById("uvcWakeSamplesList");
+        if (samplesEl) {
+            samplesEl.innerHTML = samples.length === 0
+                ? `<div style="color:#64748b;font-size:10.5px;">No recorded voice samples yet (using text wake word "${primaryWw}").</div>`
+                : samples.map((s) => `
+                    <div class="uvc-item">
+                        <span><strong>${s.label}</strong> (${s.duration_sec}s${s.asr_transcript ? ` · heard "${s.asr_transcript}"` : ""})</span>
+                        <button class="uvc-act danger" data-del-ww="${s.id}">×</button>
+                    </div>
+                `).join("");
+            samplesEl.querySelectorAll("[data-del-ww]").forEach((btn) => {
+                btn.addEventListener("click", async () => {
+                    const res = await fetch(`/api/voice/wake_word/samples/${btn.dataset.delWw}`, { method: "DELETE" });
+                    const d = await res.json();
+                    if (d && d.status) renderVoiceUI(d.status);
+                });
+            });
+        }
 
         document.getElementById("uvcVoiceMute").checked = Boolean(st.muted);
         document.getElementById("uvcVoiceWake").checked = Boolean(asr.wake_word_enabled);
@@ -817,6 +869,74 @@
     });
     document.getElementById("uvcVoiceTestInput").addEventListener("keydown", (e) => {
         if (e.key === "Enter") document.getElementById("uvcVoiceTestBtn").click();
+    });
+
+    // Custom "Record Your Own" Wake Word controls
+    document.getElementById("uvcWakeSetBtn").addEventListener("click", async () => {
+        const phrase = document.getElementById("uvcWakeWordInput").value.trim();
+        const fb = document.getElementById("uvcWakeFeedback");
+        if (!phrase) return;
+        fb.textContent = `Updating wake word to "${phrase}"...`;
+        const res = await postJson("/api/voice/wake_word/set", { wake_word: phrase });
+        fb.textContent = res.ok ? `Wake word set to "${res.wake_word.primary_wake_word}".` : `Error: ${res.error}`;
+        if (res.status) renderVoiceUI(res.status);
+    });
+
+    document.getElementById("uvcWakeResetBtn").addEventListener("click", async () => {
+        const fb = document.getElementById("uvcWakeFeedback");
+        const res = await postJson("/api/voice/wake_word/reset", {});
+        fb.textContent = res.ok ? `Reset wake word to default "robot".` : `Error: ${res.error}`;
+        if (res.status) renderVoiceUI(res.status);
+    });
+
+    document.getElementById("uvcWakeRecordBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("uvcWakeRecordBtn");
+        const fb = document.getElementById("uvcWakeFeedback");
+        const label = document.getElementById("uvcWakeWordInput").value.trim() || null;
+        btn.disabled = true;
+        let left = 3;
+        fb.textContent = `Recording on robot mic... Speak your wake word clearly (${left}s)`;
+        const timer = setInterval(() => {
+            left -= 1;
+            if (left > 0) fb.textContent = `Recording on robot mic... Speak now (${left}s)`;
+            else fb.textContent = `Processing & saving wake word on robot...`;
+        }, 1000);
+        try {
+            const res = await postJson("/api/voice/wake_word/record", { label, duration_sec: 3.0 });
+            if (res.ok) {
+                fb.textContent = `Saved custom wake word "${res.sample.label}" (${res.sample.duration_sec}s)!`;
+                if (res.status) renderVoiceUI(res.status);
+            } else {
+                fb.textContent = `Recording failed: ${res.error}`;
+            }
+        } catch (err) {
+            fb.textContent = `Recording error: ${err.message}`;
+        } finally {
+            clearInterval(timer);
+            btn.disabled = false;
+        }
+    });
+
+    document.getElementById("uvcWakeUploadWav").addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const fb = document.getElementById("uvcWakeFeedback");
+        const label = document.getElementById("uvcWakeWordInput").value.trim() || "";
+        const fd = new FormData();
+        fd.append("file", f);
+        if (label) fd.append("label", label);
+        fb.textContent = `Enrolling "${f.name}" on robot...`;
+        try {
+            const r = await fetch("/api/voice/wake_word/upload", { method: "POST", body: fd });
+            const res = await r.json();
+            fb.textContent = res.ok
+                ? `Enrolled custom wake word "${res.sample.label}" (${res.sample.duration_sec}s)!`
+                : `Upload error: ${res.error}`;
+            if (res.status) renderVoiceUI(res.status);
+        } catch (err) {
+            fb.textContent = `Upload failed: ${err.message}`;
+        }
+        e.target.value = "";
     });
 
     // ---------------- Dynamic Robot Profile & SocketIO Hooks ----------------

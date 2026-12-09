@@ -66,9 +66,7 @@ NUMBER_WORDS: Dict[str, int] = {
 VOICE_HOTWORDS = [
     "stop :3.5",
     "emergency stop :3.0",
-    "hey unitree :2.5",
-    "unitree :2.0",
-    "robot :2.0",
+    "robot :3.0",
     "move forward :2.5",
     "walk forward :2.0",
     "move back :2.5",
@@ -169,13 +167,16 @@ def parse_number_token(token: Optional[str]) -> Optional[int]:
     return None
 
 
-def strip_wake_prefix(text: str, wake_words=("hey unitree", "unitree", "hey robot", "robot")) -> str:
+def strip_wake_prefix(text: str, wake_words=("robot", "hey robot", "hey unitree", "unitree")) -> str:
     s = text.strip()
     for ww in sorted(wake_words, key=len, reverse=True):
-        if s == ww:
+        ww_clean = ww.strip().lower()
+        if not ww_clean:
+            continue
+        if s == ww_clean:
             return ""
-        if s.startswith(ww + " "):
-            return s[len(ww):].strip()
+        if s.startswith(ww_clean + " "):
+            return s[len(ww_clean):].strip()
     return s
 
 
@@ -187,7 +188,7 @@ def contains_stop_keyword(text: str) -> bool:
     return bool(re.search(r"\b(stop|halt|freeze)\b", s))
 
 
-def parse_voice_command(raw_text: str) -> Optional[VoiceIntent]:
+def parse_voice_command(raw_text: str, extra_wake_words=()) -> Optional[VoiceIntent]:
     """
     Parse a spoken English utterance into a structured VoiceIntent, or None
     if the utterance does not match any supported command.
@@ -196,8 +197,9 @@ def parse_voice_command(raw_text: str) -> Optional[VoiceIntent]:
     if not norm:
         return None
 
-    # Strip optional wake word prefix if spoken in one breath (e.g. "hey unitree turn left")
-    cmd = strip_wake_prefix(norm)
+    # Strip optional wake word prefix if spoken in one breath (e.g. "robot turn left")
+    all_wakes = tuple(["robot", "hey robot", "hey unitree", "unitree"] + list(extra_wake_words or []))
+    cmd = strip_wake_prefix(norm, wake_words=all_wakes)
     if not cmd:
         return None
 

@@ -229,6 +229,51 @@ def test_offline_sherpa_onnx_asr_transcription():
     assert len(txt) > 10
 
 
+def test_custom_record_your_own_wake_word(tmp_path):
+    from voice.wake_word import CustomWakeWordStore, write_wav_16k
+
+    store = CustomWakeWordStore(base_dir=tmp_path)
+    # Default wake word MUST be "robot"
+    assert store.get_primary_wake_word() == "robot"
+    assert store.match_text("robot move forward two steps") == "robot"
+    assert store.match_text("hey unitree") is None
+
+    # Create a synthetic modulated speech-like tone burst (0.6s) flanked by silence
+    sr = 16000
+    t = np.linspace(0, 0.6, int(sr * 0.6), dtype=np.float32)
+    sig = 0.25 * (
+        np.sin(2 * np.pi * (320 + 280 * t) * t)
+        + 0.5 * np.sin(2 * np.pi * (950 - 200 * t) * t)
+    )
+    padded = np.concatenate([np.zeros(4000, dtype=np.float32), sig, np.zeros(4000, dtype=np.float32)])
+
+    rec = store.enroll_waveform(padded, label="jarvis", asr_transcript="jarvis")
+    assert rec["label"] == "jarvis"
+    assert store.get_primary_wake_word() == "jarvis"
+    assert store.match_text("jarvis turn left") == "jarvis"
+
+    # Acoustic DTW match on slightly noisy version of recorded wake word
+    rng = np.random.default_rng(42)
+    noisy = sig + rng.normal(0, 0.015, size=sig.shape).astype(np.float32)
+    hit, score, lbl = store.match_audio(noisy)
+    assert hit is True and score >= 0.66 and lbl == "jarvis"
+
+    # Unrelated white noise should NOT trigger acoustic wake word
+    noise = rng.normal(0, 0.2, size=sig.shape).astype(np.float32)
+    hit_n, _, _ = store.match_audio(noise)
+    assert hit_n is False
+
+    # Persists across reload
+    reloaded = CustomWakeWordStore(base_dir=tmp_path)
+    assert reloaded.get_primary_wake_word() == "jarvis"
+    assert reloaded.get_status()["has_recorded_templates"] is True
+
+    # Reset returns to default "robot"
+    reloaded.reset_to_default()
+    assert reloaded.get_primary_wake_word() == "robot"
+    assert reloaded.get_status()["has_recorded_templates"] is False
+
+
 # =========================================================================
 # 3. MapStore, Global Planner & Obstacle Avoidance
 # =========================================================================
