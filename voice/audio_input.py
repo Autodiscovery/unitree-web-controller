@@ -234,7 +234,8 @@ class OnboardAudioInput:
         rms = float(np.sqrt(np.mean(samples * samples))) if len(samples) > 0 else 0.0
 
         with self._lock:
-            self._rms_level = rms
+            # Smooth slight decay so UI audio meter stays responsive across G1 noise-gate frames
+            self._rms_level = rms if rms >= self._rms_level else (self._rms_level * 0.65 + rms * 0.35)
             self._packets_received += 1
             if is_mcast:
                 self._mcast_packets += 1

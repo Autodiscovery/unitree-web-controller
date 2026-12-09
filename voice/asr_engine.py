@@ -357,9 +357,6 @@ class OfflineASREngine:
                 remainder = norm.replace(base_phrase, "", 1).strip() if base_phrase else ""
                 if remainder and self.on_transcript is not None:
                     self.on_transcript(raw_text, True)
-                    return
-            if raw_text and self.on_transcript is not None:
-                self.on_transcript(raw_text, False)
             return
 
         if now < self._awake_until:

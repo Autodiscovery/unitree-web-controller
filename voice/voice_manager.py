@@ -132,12 +132,26 @@ class OnboardVoiceManager:
     def _on_dds_transcript(self, text: str):
         if self.muted or not self.enabled:
             return
+        # When live 16 kHz PCM audio is streaming into our own offline sherpa-onnx ASR,
+        # ignore Unitree's built-in rt/audio_msg (often Chinese/room noise) so it never
+        # bypasses our custom wake word or floods command history.
+        if self.asr.get_status().get("ready") and self.audio_in.get_status().get("audio_live"):
+            return
+        if self.asr.wake_word_enabled and not self.asr.is_awake():
+            matched = self.wake_store.match_text(text)
+            if not matched:
+                return
+            self.asr.extend_wake_window()
+            self._on_wake(matched)
         self._on_asr_transcript(text, active=True)
 
     def _on_asr_transcript(self, raw_text: str, active: bool):
         if self.muted or not self.enabled:
             return
         if not active:
+            # Skip tiny 1-2 character ambient fan-noise hallucinations in idle state
+            if len(raw_text.strip()) <= 2:
+                return
             self._record_event("heard_idle", raw_text, False, "Ignored (waiting for wake word)")
             return
         self.handle_text(raw_text)
